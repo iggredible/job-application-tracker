@@ -1,4 +1,4 @@
-# Current Feature
+# Current Feature: 18.1 pgvector Setup
 
 ## Status
 
@@ -10,6 +10,18 @@ Not started
 
 <!-- What the spec requires, as bullets. -->
 
+Make pgvector and the Voyage client available, with no feature code yet.
+
+- `backend/pyproject.toml`: add runtime dependencies `pgvector` and `voyageai` (approved)
+- New migration `backend/alembic/versions/0011_enable_pgvector.py` (`down_revision` `0010`): `CREATE EXTENSION IF NOT EXISTS vector`. The downgrade drops it
+- `.github/workflows/ci.yml`: change the Postgres service image from `postgres:16` to `pgvector/pgvector:pg16`
+- `app/core/config.py` `Settings`: add `voyage_api_key: SecretStr = SecretStr("")` and `embedding_model: str = ""`. Add both to `.env.example`
+- README Prerequisites: pgvector for PostgreSQL 16 (for example `brew install pgvector`)
+- `docs/project-overview.md`: add `pgvector` and `voyageai` to the Approved Packages table, and make the Out of Scope list agree with the evidence store (uploads of `.md` and `.txt` documents, and vector search, are now in)
+- `tests/test_architecture.py`: add a test like `test_only_the_ai_package_imports_the_anthropic_sdk`, for `voyageai`
+- A test asserts the `vector` extension exists in the test database
+- Do not create tables, call Voyage, or touch services
+
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
@@ -18,8 +30,16 @@ Not started
 
 <!-- Constraints, references and anything the next session needs. -->
 
-## History
+- Spec: `docs/features/18-evidence-store/18.1-pgvector-setup-spec.md`. Feature 18 is built as ten specs (18.1 to 18.10) in order; overview in `docs/features/18-evidence-store/README.md` (shared decisions 1 and 3 apply here).
+- References: `docs/project-overview.md` (AI Design: Retrieval; Approved Packages; Out of Scope), pgvector (https://github.com/pgvector/pgvector), pgvector-python (https://github.com/pgvector/pgvector-python).
+- Done when: `make setup` runs the migration on the dev and test databases, the extension test passes, and `make test` and `make lint` pass. Update `docs/features/current.md`.
+- Creating an extension needs a database role that is allowed to. Say so in the error `make setup` prints if the extension is not installed on the server, and do not widen the role's rights from the Makefile.
+- Registering the vector type on psycopg 3 connections (`pgvector.psycopg.register_vector`) is only needed once a query sends or reads vectors. If 18.3's tests need it, add the connection hook there. It must tolerate a database that has not been migrated yet, because `register_vector` raises if the type is missing.
+- The `vector` type's HNSW index supports up to 2,000 dimensions. Keep that in mind when 18.3 picks `EMBEDDING_DIMENSIONS`.
+- State at load: Alembic head is `0010`. The `docs/project-overview.md` edits (Approved Packages row and Out of Scope wording) were already made in commit `dc20bb6`; verify them when planning and do not redo them.
+- `.env.example` lives at the repo root (there is no `backend/.env.example`).
 
+## History
 
 - Doc review before feature 1: resolved contradictions between CLAUDE.md, the overview, the architecture and the specs, and fixed design gaps (snapshot, guardrail holes, metrics rules).
 - 01 Project scaffold (2026-11-18): FastAPI health check with request logging, Alembic baseline, React app shell, Makefile, Procfile and CI; all checks green.
