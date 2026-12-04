@@ -4,7 +4,7 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-Not started
+Planned
 
 ## Goals
 
@@ -25,6 +25,17 @@ Make pgvector and the Voyage client available, with no feature code yet.
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
+
+- Stay on PostgreSQL 16 (not 18). Nothing in feature 18 needs a Postgres 18 feature, and the overview, README, architecture doc, CI image and spec all say 16. Moving would widen 18.1 and need a data move. A later bump is a separate change (CI image, docs, local install).
+- The README tells the reader to build pgvector from source for Postgres 16 (`make PG_CONFIG=<pg16 pg_config>` then `make install PG_CONFIG=<pg16 pg_config>`), not `brew install pgvector`. Homebrew's pgvector 0.8.7 bottle ships only for Postgres 18 and 19, so the spec's `brew install pgvector` example does not work for 16.
+- `make setup` gets a pre-check, before `createdb`, that looks for `vector` in `pg_available_extensions`. If it is missing, it exits non-zero with a message that pgvector is not installed on the server (pointing to the README steps) and that `CREATE EXTENSION` needs a role allowed to create extensions. It does not change any role's rights (spec note).
+- Migration 0011: `upgrade()` runs `CREATE EXTENSION IF NOT EXISTS vector`; `downgrade()` runs `DROP EXTENSION IF EXISTS vector`. No tables or columns.
+- `pgvector` and `voyageai` go in `backend/pyproject.toml` unpinned, like the other dependencies; `uv sync` updates `uv.lock`.
+- Two tests, written first: `tests/test_pgvector_db.py::test_vector_extension_exists` (queries `pg_extension` through `test_engine`; red until 0011 exists) and `tests/test_architecture.py::test_only_the_ai_package_imports_the_voyageai_sdk` (mirrors the Anthropic test; passes at once because nothing imports `voyageai` yet, so show it can fail by adding a temporary import outside `app/ai/`, then remove it).
+- No test for the new settings fields and no `register_vector` hook: the spec lists neither (the hook is deferred to 18.3).
+- The `docs/project-overview.md` edits were already made in `dc20bb6` (Approved Packages row, Out of Scope wording), so they are verified, not redone.
+- `docs/architecture.md` gets a one-line note that the database has the `vector` extension (shared decision 10 in the feature 18 README says to update it at the end of each spec).
+- Local setup: pgvector 0.8.7 was built from source against `/opt/homebrew/opt/postgresql@16` and installed by the user; `pg_available_extensions` lists `vector` 0.8.7 on the dev server.
 
 ## Notes
 
