@@ -2,81 +2,60 @@
 
 ## Overview
 
-A place to keep the user's own supporting documents (project write-ups, performance reviews, certifications, notes) next to the base resume, split into searchable passages, and to find the right passages for a topic with hybrid search (PostgreSQL full-text search plus pgvector similarity, merged by reciprocal rank fusion).
+A library of the user's own documents (brag docs, STAR stories, past Q&A, opinions, notes) that the app can search by keyword and by meaning. This is Day 1 of the AI features plan: upload a document, split it into passages, embed each passage with Voyage AI, store the passages with a keyword index and a vector, then search both ways and merge the results.
 
-This is the "embedding search" and "hybrid search" upgrade described in `docs/project-overview.md` (AI Design: Retrieval, Later improvements), applied to a new kind of content. It is built as ten small specs so each one can be planned, tested and reviewed on its own.
+It is the embedding and hybrid search upgrade described in `docs/project-overview.md` (AI Design: Retrieval, Later improvements), applied to a new kind of content. It is built as ten small specs so each one can be planned, tested and reviewed on its own, with `/feature load 18.N` in order.
 
-## Scope
+## What the store does
 
-In scope:
+- Users upload documents as Markdown or plain text. Each has a title, a kind (`brag`, `star`, `qa`, `opinion`, `notes`) and an optional employer.
+- Each document is split into passages by heading, so one STAR story is one passage. Passages are embedded with Voyage AI and stored in Postgres with pgvector, plus a generated `tsvector`.
+- Editing a document re-embeds only passages whose text changed (content hash). Removed passages are marked inactive and never deleted, so later citations stay valid.
+- Hybrid search runs vector search (cosine) and full-text search, then merges them with reciprocal rank fusion (k = 60), behind an `EvidenceRetriever` Protocol like `ExampleRetriever`.
+- Every embedding call goes through a wrapper in `app/ai/` and is logged to `ai_calls` with a new feature value `embedding`.
+- A new `/evidence` page: upload, list, passage view, test search.
+- Seed data gets fictional evidence. A backfill command embeds passages that have no vector.
 
-- Enable pgvector and fit it into setup, tests and CI
-- `documents` and `evidence_passages` tables
-- Deterministic passage splitting
-- An embeddings client behind an interface, with a fake for tests
-- Upload, edit and remove documents
-- Hybrid search over passages
-- An Evidence page: list, upload, edit, remove, search
-- Seed documents and a backfill command for missing embeddings
+## Out of scope for 18
 
-Out of scope (each needs its own spec first):
+- Using evidence in tailoring
+- Citations
+- The LLM judge
 
-- **Using evidence in tailoring.** `CLAUDE.md` says the base resume is the only source of facts. Nothing in this feature changes that. Evidence is stored, searched and shown to the user, and never reaches a prompt. Allowing it into `tailor_resume` is a rule change that the guardrail, the eval and `CLAUDE.md` would all have to follow.
-- Replacing `FullTextRetriever` for past tailored resumes (feature 12). It stays as it is. The hybrid search built here is a separate service over a separate table, so a later spec can reuse its fusion code.
-- PDF, Word or HTML upload and OCR. Text and Markdown only.
-- Re-ranking with an LLM, chunk overlap, per-user data, sharing, authentication.
+`CLAUDE.md` still says the base resume is the only source of facts. Nothing in this feature changes that: evidence is stored, searched and shown, and never reaches a prompt. A later feature (grounded line tailoring) will change that rule and needs its own plan.
 
 ## Order
 
-Build in this order. Each spec lists what it needs from the earlier ones.
+Build in this order. Each spec builds on code that exists today (features 01 to 17 and 09a) and leaves `make test` and `make lint` green. Migration numbers assume the current head is `0010`; confirm with `alembic heads` when planning.
 
-| # | Spec | What it delivers | Needs |
-| --- | --- | --- | --- |
-| 18.1 | `18.1-pgvector-setup-spec.md` | Extension, Python adapter, local and CI setup | decision on the new dependency |
-| 18.2 | `18.2-documents-table-spec.md` | `documents` table, model, repository | 18.1 |
-| 18.3 | `18.3-evidence-passages-table-spec.md` | `evidence_passages` table with a `vector` column | 18.2, embeddings model and dimension settled |
-| 18.4 | `18.4-passage-splitting-spec.md` | Pure `split_into_passages()` | none (can be built any time before 18.6) |
-| 18.5 | `18.5-embeddings-client-spec.md` | `EmbeddingsClient` interface, real client, fake | decision on provider |
-| 18.6 | `18.6-document-upload-spec.md` | `POST /evidence/documents` | 18.2 to 18.5 |
-| 18.7 | `18.7-document-edit-remove-spec.md` | `PUT` and `DELETE` for a document | 18.6 |
-| 18.8 | `18.8-hybrid-search-spec.md` | `GET /evidence/search` | 18.6 |
-| 18.9 | `18.9-evidence-page-spec.md` | The `/evidence` page | 18.6 to 18.8 |
-| 18.10 | `18.10-seed-and-backfill-spec.md` | Seed documents, `scripts.backfill_embeddings` | 18.8 |
-
-18.4 and 18.5 have no database dependency, so they can be built before 18.2 and 18.3 if that is easier. Do not start 18.3 before the dimension in decision 3 below is settled, because the column type depends on it.
+| # | Spec | What it delivers |
+| --- | --- | --- |
+| 18.1 | `18.1-pgvector-setup-spec.md` | pgvector and voyageai packages, `vector` extension (migration 0011), CI image, config |
+| 18.2 | `18.2-documents-table-spec.md` | `documents` table and repository (0012) |
+| 18.3 | `18.3-evidence-passages-table-spec.md` | `evidence_chunks` table with keyword and vector indexes (0013) |
+| 18.4 | `18.4-passage-splitting-spec.md` | Pure `split_into_passages()` |
+| 18.5 | `18.5-embeddings-client-spec.md` | `EmbeddingClient`, Voyage client, fake, `ai_calls` logging (0014) |
+| 18.6 | `18.6-document-upload-spec.md` | `POST` and `GET /documents`, employer guardrail |
+| 18.7 | `18.7-document-edit-remove-spec.md` | `PUT` and `DELETE /documents/{id}`, re-embed only what changed |
+| 18.8 | `18.8-hybrid-search-spec.md` | `HybridEvidenceRetriever`, `rrf_merge` |
+| 18.9 | `18.9-evidence-page-spec.md` | `GET /evidence/search` and the `/evidence` page |
+| 18.10 | `18.10-seed-and-backfill-spec.md` | Seed evidence, `make embed-backfill` |
 
 ## Shared decisions
 
-These apply to every spec in this folder. A spec only restates one when it needs the detail.
+Already made, so Claude Code does not ask:
 
-1. **Layers follow the existing rules.** `api/ -> services/ -> repositories/ -> models/`. Passage splitting, fusion and every other decision live in `services/`. SQL, including the vector and full-text queries, lives in `repositories/`. The embeddings client lives in `ai/`.
-2. **Evidence never changes what the AI is told.** No prompt, no `ai_calls` row and no guardrail input reads `documents` or `evidence_passages`. An architecture test (18.8) fails if anything in `ai/prompts/` or `services/generation.py` imports the evidence code.
-3. **Embeddings model and dimension.** One model and one fixed dimension for the whole table, set in configuration and checked on every write. pgvector's HNSW index supports up to 2,000 dimensions for the `vector` type, so the model must produce 2,000 or fewer. The dimension is written into the 18.3 migration. Changing the model later is a new migration plus a re-embed (18.10).
-4. **Embeddings are not LLM calls.** They have no prompt, no structured output and no stop reason, so they do not go through the `AIClient` wrapper and do not write `ai_calls` rows. The embeddings client logs one structured log line per request (model, input count, duration, outcome). Tests inject a fake and make no network call. Confirm this reading of the "every LLM call" rule when 18.5 is planned.
-5. **Stored versus calculated.** Passage text and its embedding are data and are stored. A document's passage count, the number of passages still missing an embedding, a search score and a rank are calculated on request and never stored.
-6. **Embeddings are written once.** A passage's `embedding` and `embedding_model` are set when the row is created or by the backfill. Editing a document replaces its passages instead of updating them.
-7. **A missing embedding is allowed.** `evidence_passages.embedding` is nullable. Seed data has none (the seed makes no AI calls), and a model change leaves old rows stale until the backfill runs. Search treats such rows as full-text-only candidates, and NULL vectors are not indexed by HNSW anyway.
-8. **No file upload endpoint.** `python-multipart` is not an approved package. The page reads a `.md` or `.txt` file in the browser and sends the text in a JSON body.
-9. **No foreign key from other tables to passages.** If a later feature records which passages it used, it stores ids the way `ai_calls.retrieved_example_ids` does, so deleting a document never has to rewrite history.
-10. **Single user.** No ownership column and no access rules.
-
-## Needs approval before building
-
-`CLAUDE.md` says to ask before adding a dependency that the project overview does not list. These are not listed:
-
-| Item | Where it is needed | Notes |
-| --- | --- | --- |
-| `pgvector` Python package | 18.1 | SQLAlchemy `VECTOR` type and psycopg 3 `register_vector` |
-| pgvector PostgreSQL extension | 18.1 | Installed locally and in the CI Postgres image. Added to the prerequisites in the project `README.md` |
-| An embeddings provider and its client | 18.5 | Anthropic offers no embeddings model. Candidate: Voyage AI, which Anthropic's docs point to. Needs a key and either its SDK or `httpx` as a runtime dependency (`httpx` is currently dev-only) |
-| `EMBEDDINGS_API_KEY`, `EMBEDDINGS_MODEL`, `EMBEDDINGS_DIMENSIONS` | 18.5 | Added to `.env.example`. Never sent to the frontend |
+1. **`pgvector` and `voyageai` are approved dependencies.** Add them to the Approved Packages table in `docs/project-overview.md` (18.1).
+2. **Uploads are sent as JSON text.** The browser reads the `.md` or `.txt` file, so no multipart dependency is needed.
+3. **Layering holds.** `api/ -> services/ -> repositories/ -> models/`. Splitting, fusion and the employer check are pure functions in `services/`. SQL lives in `repositories/`. The Voyage client lives in `app/ai/` and is the only place that imports `voyageai` (an architecture test enforces it).
+4. **Embedding calls are logged.** One `ai_calls` row per API request, feature `embedding`, through the existing log sink. The row stores the request and the count and dimensions, never the vectors. The embedding rows must not count as failures in `GET /metrics/ai`.
+5. **Soft delete only.** Documents and passages have an `active` flag. Nothing in the evidence store is hard-deleted.
+6. **Hashing.** A passage's `content_hash` is the sha256 of its text with whitespace collapsed, so reflowing lines does not change it.
+7. **Employer rule.** `star` and `brag` passages must have an employer, and every employer given must appear in the base resume, using the same normalizer and whole-phrase matching as `services/guardrail.py`. The check runs before any embedding call, so a bad upload costs nothing.
+8. **Tests make no network call.** `FakeEmbeddingClient` writes through the same log sink, as `FakeAIClient` does.
+9. **Stored versus calculated.** Passage text, hash, embedding and model are stored. Search ranks, scores and counts are calculated on request.
+10. **Update `docs/architecture.md` and `docs/features/current.md`** at the end of each spec, as the definition of done requires. Task 0 itself leaves `current.md` alone; `/feature load 18.1` fills it.
 
 ## Definition of done for each spec
 
-The project's definition of done applies to every spec here: tests first, `make test` and `make lint` pass, new endpoints correct in `/docs`, `docs/features/current.md` updated. Spec 18.9 (the page) also needs the browser check with the Playwright MCP.
-
-## Open questions
-
-- Which embeddings provider, model and dimension (decision 3, 18.5)?
-- Should a later spec let evidence feed tailoring? If yes, the base-resume-only rule, the guardrail and the eval all change, so it needs its own plan.
-- Is a `kind` list of four values enough (18.2)?
+The project's definition of done applies: tests first, `make test` and `make lint` pass, new endpoints correct in `/docs`, `current.md` updated. Spec 18.9 also needs the browser check with the Playwright MCP.
