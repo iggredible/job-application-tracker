@@ -24,6 +24,8 @@ Three tiers:
 
 The backend is the only part that talks to the database or the LLM.
 
+The database has the pgvector `vector` extension, enabled by migration 0011 for the evidence store (feature 18). No tables use it yet.
+
 ## Backend layers
 
 Request flow: `api/ -> services/ -> repositories/ -> models/`.

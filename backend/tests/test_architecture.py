@@ -213,6 +213,17 @@ def test_only_the_ai_package_imports_the_anthropic_sdk() -> None:
     assert offenders == []
 
 
+def test_only_the_ai_package_imports_the_voyageai_sdk() -> None:
+    offenders = [
+        path.relative_to(APP_DIR).as_posix()
+        for path in sorted(APP_DIR.rglob("*.py"))
+        if any(m == "voyageai" or m.startswith("voyageai.") for m in _imports(path))
+        and path.relative_to(APP_DIR).parts[0] != "ai"
+    ]
+
+    assert offenders == []
+
+
 def test_services_and_api_do_not_depend_on_the_concrete_ai_client() -> None:
     for layer in ("services", "api"):
         for path in sorted((APP_DIR / layer).rglob("*.py")):

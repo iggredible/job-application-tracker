@@ -1,56 +1,25 @@
-# Current Feature: 18.1 pgvector Setup
+# Current Feature
 
 ## Status
 
 <!-- Not started | Planned | In progress | Completed -->
 
-Planned
+Not started
 
 ## Goals
 
 <!-- What the spec requires, as bullets. -->
 
-Make pgvector and the Voyage client available, with no feature code yet.
-
-- `backend/pyproject.toml`: add runtime dependencies `pgvector` and `voyageai` (approved)
-- New migration `backend/alembic/versions/0011_enable_pgvector.py` (`down_revision` `0010`): `CREATE EXTENSION IF NOT EXISTS vector`. The downgrade drops it
-- `.github/workflows/ci.yml`: change the Postgres service image from `postgres:16` to `pgvector/pgvector:pg16`
-- `app/core/config.py` `Settings`: add `voyage_api_key: SecretStr = SecretStr("")` and `embedding_model: str = ""`. Add both to `.env.example`
-- README Prerequisites: pgvector for PostgreSQL 16 (for example `brew install pgvector`)
-- `docs/project-overview.md`: add `pgvector` and `voyageai` to the Approved Packages table, and make the Out of Scope list agree with the evidence store (uploads of `.md` and `.txt` documents, and vector search, are now in)
-- `tests/test_architecture.py`: add a test like `test_only_the_ai_package_imports_the_anthropic_sdk`, for `voyageai`
-- A test asserts the `vector` extension exists in the test database
-- Do not create tables, call Voyage, or touch services
-
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
-
-- Stay on PostgreSQL 16 (not 18). Nothing in feature 18 needs a Postgres 18 feature, and the overview, README, architecture doc, CI image and spec all say 16. Moving would widen 18.1 and need a data move. A later bump is a separate change (CI image, docs, local install).
-- The README tells the reader to build pgvector from source for Postgres 16 (`make PG_CONFIG=<pg16 pg_config>` then `make install PG_CONFIG=<pg16 pg_config>`), not `brew install pgvector`. Homebrew's pgvector 0.8.7 bottle ships only for Postgres 18 and 19, so the spec's `brew install pgvector` example does not work for 16.
-- `make setup` gets a pre-check, before `createdb`, that looks for `vector` in `pg_available_extensions`. If it is missing, it exits non-zero with a message that pgvector is not installed on the server (pointing to the README steps) and that `CREATE EXTENSION` needs a role allowed to create extensions. It does not change any role's rights (spec note).
-- Migration 0011: `upgrade()` runs `CREATE EXTENSION IF NOT EXISTS vector`; `downgrade()` runs `DROP EXTENSION IF EXISTS vector`. No tables or columns.
-- `pgvector` and `voyageai` go in `backend/pyproject.toml` unpinned, like the other dependencies; `uv sync` updates `uv.lock`.
-- Two tests, written first: `tests/test_pgvector_db.py::test_vector_extension_exists` (queries `pg_extension` through `test_engine`; red until 0011 exists) and `tests/test_architecture.py::test_only_the_ai_package_imports_the_voyageai_sdk` (mirrors the Anthropic test; passes at once because nothing imports `voyageai` yet, so show it can fail by adding a temporary import outside `app/ai/`, then remove it).
-- No test for the new settings fields and no `register_vector` hook: the spec lists neither (the hook is deferred to 18.3).
-- The `docs/project-overview.md` edits were already made in `dc20bb6` (Approved Packages row, Out of Scope wording), so they are verified, not redone.
-- `docs/architecture.md` gets a one-line note that the database has the `vector` extension (shared decision 10 in the feature 18 README says to update it at the end of each spec).
-- Local setup: pgvector 0.8.7 was built from source against `/opt/homebrew/opt/postgresql@16` and installed by the user; `pg_available_extensions` lists `vector` 0.8.7 on the dev server.
 
 ## Notes
 
 <!-- Constraints, references and anything the next session needs. -->
 
-- Spec: `docs/features/18-evidence-store/18.1-pgvector-setup-spec.md`. Feature 18 is built as ten specs (18.1 to 18.10) in order; overview in `docs/features/18-evidence-store/README.md` (shared decisions 1 and 3 apply here).
-- References: `docs/project-overview.md` (AI Design: Retrieval; Approved Packages; Out of Scope), pgvector (https://github.com/pgvector/pgvector), pgvector-python (https://github.com/pgvector/pgvector-python).
-- Done when: `make setup` runs the migration on the dev and test databases, the extension test passes, and `make test` and `make lint` pass. Update `docs/features/current.md`.
-- Creating an extension needs a database role that is allowed to. Say so in the error `make setup` prints if the extension is not installed on the server, and do not widen the role's rights from the Makefile.
-- Registering the vector type on psycopg 3 connections (`pgvector.psycopg.register_vector`) is only needed once a query sends or reads vectors. If 18.3's tests need it, add the connection hook there. It must tolerate a database that has not been migrated yet, because `register_vector` raises if the type is missing.
-- The `vector` type's HNSW index supports up to 2,000 dimensions. Keep that in mind when 18.3 picks `EMBEDDING_DIMENSIONS`.
-- State at load: Alembic head is `0010`. The `docs/project-overview.md` edits (Approved Packages row and Out of Scope wording) were already made in commit `dc20bb6`; verify them when planning and do not redo them.
-- `.env.example` lives at the repo root (there is no `backend/.env.example`).
-
 ## History
+
 
 - Doc review before feature 1: resolved contradictions between CLAUDE.md, the overview, the architecture and the specs, and fixed design gaps (snapshot, guardrail holes, metrics rules).
 - 01 Project scaffold (2026-11-18): FastAPI health check with request logging, Alembic baseline, React app shell, Makefile, Procfile and CI; all checks green.
@@ -71,3 +40,4 @@ Make pgvector and the Voyage client available, with no feature code yet.
 - 16 Prompt Eval (2026-11-19): `make eval` runs the real model on four fixtures through `analyze()` and `tailor()`, scores each draft with the guardrail and keyword coverage (no employer, title, dates or number flags, no forbidden skill, coverage not lower than the base resume) and writes a results file named with the prompt versions and model, with no database session.
 - 17 README and AI Workflow Write-Up (2026-11-19): README, architecture and demo docs, the AI workflow write-up and a measured `tailor_resume` v2 prompt that only the eval uses, with the demo verified on a clean checkout.
 - 09a Guardrail Markdown Fix (2026-11-20): `_normalize()` removes `**` before the guardrail compares text, so a partly bold employer, title or skill in the base resume is found; stored flags do not change.
+- 18.1 pgvector Setup (2026-12-04): pgvector and voyageai dependencies, migration 0011 enabling the `vector` extension, the `pgvector/pgvector:pg16` CI image, Voyage settings, a `make setup` check for the extension, and tests for the extension and for `voyageai` imports only in `app/ai/`.

@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     test_database_url: str = "postgresql+psycopg://localhost/job_tracker_test"
     anthropic_api_key: SecretStr = SecretStr("")
     anthropic_model: str = ""
+    voyage_api_key: SecretStr = SecretStr("")
+    embedding_model: str = ""
 
 
 @lru_cache
