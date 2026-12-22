@@ -14,6 +14,9 @@ class ModelPrice:
     output_per_mtok: Decimal
 
 
+# The length of a story's embedding, the size of the vector column (migration 0012).
+EMBEDDING_DIMENSIONS = 1024
+
 # Estimated-cost prices, keyed by model ID. Source: https://platform.claude.com/docs/en/about-claude/pricing
 # (checked 2026-11-19). A model that is not listed gets a null cost, never a guess.
 # The table is flat on purpose. Haiku 5.5 bills $0.50 / $2.50 for prompts over 100,000 tokens;
