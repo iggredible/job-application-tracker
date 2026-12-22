@@ -26,6 +26,7 @@ Some screenshots:
 - [uv](https://docs.astral.sh/uv/)
 - Node.js
 - PostgreSQL 16, running locally
+- [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL 16. Homebrew's `pgvector` currently ships only for PostgreSQL 18 and later, so `brew install pgvector` does not work with 16. Build it from source against your 16 install. In a checkout of the pgvector repository, run `make PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config` and then `make install PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config` (change the path to your `pg_config`). `make setup` stops with a message if the extension is missing. Creating it also needs a database role that may create extensions
 
 ## Commands
 

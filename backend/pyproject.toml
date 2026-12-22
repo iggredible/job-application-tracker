@@ -12,6 +12,8 @@ dependencies = [
     "pydantic>=2",
     "pydantic-settings",
     "anthropic>=2.10.0",
+    "pgvector>=0.5.1",
+    "voyageai>=0.6.0",
 ]
 
 [dependency-groups]

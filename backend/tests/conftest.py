@@ -22,7 +22,7 @@ from app.ai.sinks import DatabaseLogSink
 from app.api.ai import get_ai_client
 from app.api.applications import get_clock
 from app.core.config import get_settings
-from app.core.db import get_session
+from app.core.db import get_session, register_vector_type
 from app.main import app
 from tests.fakes import NetworkBlocked
 
@@ -60,6 +60,7 @@ def test_engine(alembic_config: Config) -> Iterator[Engine]:
     command.upgrade(alembic_config, "head")
 
     engine = create_engine(get_settings().test_database_url)
+    register_vector_type(engine)
     yield engine
     engine.dispose()
 

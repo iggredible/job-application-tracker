@@ -232,7 +232,7 @@ Employer, title, dates, numbers and skills stay exact matches. A fuzzy match the
 
 **Later improvements (not built; out of scope for the MVP).** Full-text search matches words, not meaning: "Backend engineer, Rails" and "Ruby on Rails developer" share few tokens, and boilerplate in a posting counts toward the match. Two upgrades, in order, each a new `ExampleRetriever` implementation that leaves the tailoring service unchanged:
 
-1. **Embedding search (pgvector).** Embed each posting once, when it is saved or edited, and store the vector in the same database with an HNSW index. At query time embed the current posting (or its approved requirements and keywords, so boilerplate does not count) and take the nearest neighbours by cosine distance. This finds the same kind of role when the wording differs. It needs an embeddings model and key (Anthropic offers none), a backfill step and a new dependency, so it needs approval first.
+1. **Embedding search (pgvector).** Embed each posting once, when it is saved or edited, and store the vector in the same database with an HNSW index. At query time embed the current posting (or its approved requirements and keywords, so boilerplate does not count) and take the nearest neighbours by cosine distance. This finds the same kind of role when the wording differs. It needs an embeddings model and key (Anthropic offers none), a backfill step and a new dependency, so it needs approval first. (Approved for the evidence store in feature 18, which uses Voyage AI and pgvector. The past-resume retriever from feature 12 is not changed by it.)
 2. **Hybrid search.** Run the full-text and the vector search, then merge the two rankings with reciprocal rank fusion. Exact terms such as "Kubernetes" still count, and the vector side covers paraphrases. This is the usual best practice for production RAG.
 
 Upgrade only if the eval (feature 16) shows that examples improve drafts and that better matches improve them further. Reranking with an LLM is not suggested: it would add a third place that calls the model.
@@ -479,7 +479,7 @@ flowchart TD
 | Data fetching and routing | TanStack Query, React Router | |
 | UI | Tailwind, shadcn/ui | Funnel chart via its Recharts-based chart components |
 | Frontend tests | Vitest | One smoke test in the MVP |
-| Database | PostgreSQL 16 | Installed locally; full-text search for retrieval |
+| Database | PostgreSQL 16 | Installed locally; full-text search for retrieval; the pgvector extension for evidence search (feature 18) |
 | AI | Anthropic API, official Python SDK | Backend only |
 | Local dev | Makefile, Procfile, honcho | `make setup`, `make dev` (runs the Procfile with honcho, a backend dev dependency); `api` and `web` processes; no Docker |
 | CI | GitHub Actions | Backend lint and tests; frontend lint and build |
@@ -490,7 +490,7 @@ These need no extra approval. Ask before adding anything else.
 
 | Area | Packages |
 | --- | --- |
-| Backend runtime | fastapi, uvicorn, sqlalchemy (sync), alembic, psycopg 3, pydantic, pydantic-settings, anthropic |
+| Backend runtime | fastapi, uvicorn, sqlalchemy (sync), alembic, psycopg 3, pydantic, pydantic-settings, anthropic, pgvector and voyageai (both from feature 18, the evidence store) |
 | Backend dev | pytest, httpx (FastAPI test client), ruff, honcho |
 | Frontend runtime | react, react-dom, react-router, @tanstack/react-query, tailwindcss, shadcn/ui and its dependencies (Radix UI, class-variance-authority, clsx, tailwind-merge or `cn` (shadcn's drop-in replacement for both), lucide-react, sonner for toasts), the `shadcn` CLI package, @fontsource-variable/geist (shadcn's default font), @tailwindcss/vite (Tailwind's Vite plugin), recharts via the shadcn chart component |
 | Frontend dev | vite, @vitejs/plugin-react, typescript, vitest, jsdom, @testing-library/react and its peer @testing-library/dom, eslint with @eslint/js and its TypeScript and React plugins, @types/* for the packages above |
@@ -531,7 +531,7 @@ Dependencies point inward only.
 - Provide `.env.example` with `DATABASE_URL`, `TEST_DATABASE_URL`, `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`.
 - The Vite dev server proxies `/api/*` to port 8000 and strips the `/api` prefix, so backend routes have no prefix.
 - Tests truncate tables between runs instead of rolling back, because the AI call log commits in its own transaction.
-- The README lists prerequisites: Python 3.12, uv, Node, PostgreSQL 16.
+- The README lists prerequisites: Python 3.12, uv, Node, PostgreSQL 16 (with the pgvector extension, from feature 18).
 
 ### Recommended Links
 
@@ -721,12 +721,12 @@ Wait for approval of each plan before writing code.
 
 - Authentication or multiple users
 - Scraping postings from URLs (paste the text)
-- Uploading or parsing resume PDFs (Markdown only)
+- Uploading or parsing PDFs, resumes or otherwise (Markdown and plain text only; evidence documents in feature 18 are sent as JSON text, which the browser reads from a `.md` or `.txt` file)
 - Email or calendar integration
 - Payments
 - Docker and deployment
 - External observability stacks (Prometheus, Grafana, Datadog)
-- Vector search, resume export, interview prep
+- Resume export, interview prep. (Vector search is no longer out of scope: feature 18 adds it for the evidence store. Using evidence in tailoring, citations and an LLM judge remain out of scope for feature 18.)
 - Deleting applications, and undoing a terminal stage. A mistake is corrected by a note.
 - Re-running an analysis automatically when the posting text is edited. Editing the posting does not invalidate an analysis; run it again by hand.
 

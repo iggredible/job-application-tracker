@@ -6,6 +6,11 @@ TEST_DB := job_tracker_test
 # Create the dev and test databases, run migrations, install dependencies.
 setup:
 	@test -f .env || { cp .env.example .env && echo "Created .env from .env.example"; }
+	@psql -qtA postgres -c "SELECT 1 FROM pg_available_extensions WHERE name = 'vector'" | grep -q 1 || { \
+		echo "pgvector is not installed on this PostgreSQL server (see Prerequisites in the README)."; \
+		echo "Creating the extension also needs a database role that is allowed to create extensions."; \
+		exit 1; \
+	}
 	@for db in $(DEV_DB) $(TEST_DB); do \
 		if psql -lqt postgres | cut -d '|' -f 1 | grep -qw $$db; then \
 			echo "Database $$db already exists"; \
