@@ -6,14 +6,18 @@ so the wrapper is tested against the SDK's own types. `FakeAIClient` stands in f
 the same way.
 """
 
+import hashlib
+import random
 from decimal import Decimal
 from typing import Any
 
 from anthropic.types import Message, TextBlock, ThinkingBlock, Usage
 from pydantic import BaseModel
 
+from app.ai.embeddings import EmbeddingResult, InputType
 from app.ai.prompts import RenderedPrompt
 from app.ai.types import AICallRecord, AIError, AIResult, LogSink
+from app.core.config import EMBEDDING_DIMENSIONS
 from app.models import AIFeature
 
 
@@ -146,3 +150,36 @@ class FakeAIClient:
             raise self._error("fake failure", ai_call_id)
         assert isinstance(self._output, output_model)
         return AIResult(output=self._output, ai_call_id=ai_call_id)
+
+
+def fake_vector(text: str) -> list[float]:
+    """The same vector for the same text in every run."""
+    seeded = random.Random(hashlib.sha256(text.encode()).digest())
+    return [seeded.uniform(-1, 1) for _ in range(EMBEDDING_DIMENSIONS)]
+
+
+class FakeEmbeddingClient:
+    """Returns hash-based vectors, or raises an `AIError`, after logging like production."""
+
+    model = "fake-embedding"
+
+    def __init__(self, sink: LogSink, *, error: type[AIError] | None = None) -> None:
+        self.sink = sink
+        self.error = error
+        self.calls: list[tuple[list[str], InputType]] = []
+
+    def embed(self, texts: list[str], *, input_type: InputType) -> EmbeddingResult:
+        self.calls.append((list(texts), input_type))
+        ai_call_id = self.sink.write(
+            make_record(
+                feature=AIFeature.EMBEDDING,
+                model=self.model,
+                request_json={"input": list(texts), "input_type": input_type},
+                response_json=None if self.error else {"count": len(texts)},
+                schema_valid=self.error is None,
+                error=f"fake: {self.error.__name__}" if self.error else None,
+            )
+        )
+        if self.error is not None:
+            raise self.error("fake failure", ai_call_id)
+        return EmbeddingResult([fake_vector(t) for t in texts], self.model, ai_call_id)

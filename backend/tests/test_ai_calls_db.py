@@ -47,7 +47,7 @@ def test_ai_calls_column_types(test_engine: Engine) -> None:
 def test_ai_feature_enum_has_the_documented_values(test_engine: Engine) -> None:
     enums = {e["name"]: e["labels"] for e in inspect(test_engine).get_enums()}
 
-    assert enums["ai_feature"] == ["posting_analysis", "tailor_resume"]
+    assert enums["ai_feature"] == ["posting_analysis", "tailor_resume", "embedding"]
 
 
 def test_ai_calls_has_the_application_index(test_engine: Engine) -> None:

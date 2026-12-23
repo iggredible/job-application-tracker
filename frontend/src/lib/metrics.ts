@@ -34,7 +34,7 @@ export interface PipelineMetrics {
   resume_comparison: { tailored: ResponseRate; base: ResponseRate }
 }
 
-export type AIFeature = 'posting_analysis' | 'tailor_resume'
+export type AIFeature = 'posting_analysis' | 'tailor_resume' | 'embedding'
 
 export interface AIMetricsRow {
   feature: AIFeature
@@ -63,8 +63,14 @@ export interface AIMetrics {
 /** Shown wherever a value does not apply or could not be worked out. */
 export const NA = 'n/a'
 
+const FEATURE_LABELS: Record<AIFeature, string> = {
+  posting_analysis: 'Posting analysis',
+  tailor_resume: 'Tailor resume',
+  embedding: 'Embedding',
+}
+
 export function featureLabel(feature: AIFeature): string {
-  return feature === 'posting_analysis' ? 'Posting analysis' : 'Tailor resume'
+  return FEATURE_LABELS[feature]
 }
 
 /** A share from 0 to 1 as a whole percent. */

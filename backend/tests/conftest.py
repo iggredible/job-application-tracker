@@ -12,6 +12,7 @@ from typing import NoReturn
 
 import httpx2
 import pytest
+import requests
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.sinks import DatabaseLogSink
-from app.api.ai import get_ai_client
+from app.api.ai import get_ai_client, get_embedding_client
 from app.api.applications import get_clock
 from app.core.config import get_settings
 from app.core.db import get_session, register_vector_type
@@ -78,8 +79,8 @@ def _truncate_tables(test_engine: Engine) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def _block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test makes a network call. The Anthropic SDK sends requests through httpx2's
-    HTTPTransport (or AsyncHTTPTransport for AsyncAnthropic); FastAPI's TestClient has its own
-    in-process transport, so it is unaffected."""
+    HTTPTransport (or AsyncHTTPTransport for AsyncAnthropic) and the Voyage SDK through
+    `requests`; FastAPI's TestClient has its own in-process transport, so it is unaffected."""
 
     def blocked(self: httpx2.HTTPTransport, request: httpx2.Request) -> httpx2.Response:
         raise NetworkBlocked(f"a test tried to send {request.method} {request.url}")
@@ -89,6 +90,12 @@ def _block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     ) -> httpx2.Response:
         raise NetworkBlocked(f"a test tried to send {request.method} {request.url}")
 
+    def blocked_requests(
+        self: requests.adapters.HTTPAdapter, request: requests.PreparedRequest, **kwargs: object
+    ) -> NoReturn:
+        raise NetworkBlocked(f"a test tried to send {request.method} {request.url}")
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", blocked_requests)
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", blocked)
     monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", blocked_async)
 
@@ -120,6 +127,7 @@ def client(db_session: Session, clock: FakeClock) -> Iterator[TestClient]:
     # this default it would get the real provider, whose log sink writes to the dev database's
     # append-only ai_calls, where a stray row cannot be deleted.
     app.dependency_overrides[get_ai_client] = _real_ai_client_is_not_allowed
+    app.dependency_overrides[get_embedding_client] = _real_ai_client_is_not_allowed
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

@@ -5,6 +5,7 @@ import { ApplicationDetailPage } from '@/pages/ApplicationDetailPage'
 import { ApplicationsPage } from '@/pages/ApplicationsPage'
 import { InsightsPage } from '@/pages/InsightsPage'
 import { ResumePage } from '@/pages/ResumePage'
+import { StoriesPage } from '@/pages/StoriesPage'
 
 export const routes: RouteObject[] = [
   {
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
       { path: '/', element: <ApplicationsPage /> },
       { path: '/applications/:id', element: <ApplicationDetailPage /> },
       { path: '/resume', element: <ResumePage /> },
+      { path: '/stories', element: <StoriesPage /> },
       { path: '/insights', element: <InsightsPage /> },
     ],
   },

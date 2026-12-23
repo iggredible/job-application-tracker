@@ -10,6 +10,7 @@ from app.api import (
     metrics,
     resume,
     resumes,
+    stories,
     tailored_resumes,
 )
 from app.core.logging import configure_logging
@@ -27,6 +28,7 @@ app.include_router(coverage.router)
 app.include_router(tailored_resumes.router)
 app.include_router(resumes.router)
 app.include_router(metrics.router)
+app.include_router(stories.router)
 
 
 @app.exception_handler(AIConfigurationError)

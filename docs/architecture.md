@@ -335,6 +335,14 @@ All of it lives in `frontend/src/`:
 - `GET /health` (`api/health.py`, `services/health.py`, `repositories/health.py`) checks that the database answers and returns 503 when it does not.
 - `timeline_events` and `ai_calls` are the product-level event logs. The Insights page reads them through `GET /metrics/pipeline` and `GET /metrics/ai`.
 
+## Stories
+
+The storybank is one table, `stories`, with one embedding per story and no chunking.
+
+- `ai/embeddings.py` is the only code that calls Voyage AI. Each request writes one `ai_calls` row (feature `embedding`) with the input texts and token count, never the vectors. No cost is estimated, because the price table has no embedding model.
+- `make stories DIR=...` inserts and embeds the stories in a folder's `.md` files. A story is matched by title and employer, and loading never updates a stored one.
+- A stored story changes only through `StoryService.save_text()`, when the user presses Save on the Stories page. It embeds first, so a failed call leaves the row unchanged.
+
 ## Testing
 
 | What | How |
