@@ -28,6 +28,18 @@ class StoryRepository:
     def list_all(self) -> list[Story]:
         return list(self._session.scalars(select(Story).order_by(Story.id)))
 
+    def nearest(self, vector: list[float], limit: int) -> list[tuple[Story, float]]:
+        """The stories closest to `vector` by cosine distance, nearest first, ties by id.
+        Stories without an embedding are left out."""
+        distance = Story.embedding.cosine_distance(vector)
+        query = (
+            select(Story, distance)
+            .where(Story.embedding.is_not(None))
+            .order_by(distance, Story.id)
+            .limit(limit)
+        )
+        return [(story, value) for story, value in self._session.execute(query)]
+
     def set_text(self, story: Story, text: str, content_hash: str) -> None:
         """Replace the story's text in place. The caller sets the new embedding and commits."""
         story.text = text
