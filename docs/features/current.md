@@ -33,7 +33,7 @@ In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no nu
 
 - Migration `0014` must be applied to the dev database (`cd backend && uv run alembic upgrade head`).
 - Not yet run against the real model.
-- `make eval-facts` has not been run yet; the user runs it by hand.
+- `make eval-facts` passed 3 of 3 on 2026-12-23 (claude-sonnet-5-5).
 
 ## History
 
