@@ -111,7 +111,15 @@ Saved → Applied goes through a dedicated apply action, not the generic Change 
 ### C. Base Resume
 
 - A single editable Markdown document.
-- It is the only source of facts for tailoring. It should contain everything that can honestly be claimed; each tailored resume is a selection from it.
+- It is the primary source of facts. It should contain everything that can honestly be claimed; each tailored resume is a selection from it, and the base resume is the only source for one. Storybank bullets (below) are the one place with an added source.
+
+### Storybank Bullets
+
+`make bullets JD=path` writes resume bullets for a posting from the base resume (the primary source of facts) and the storybank stories retrieved for it (an added source, for these bullets only).
+
+- Where the resume and a story disagree on a fact, the user is asked which version to use. The resume is the default.
+- Each job gets 2 to 6 bullets, at most 10 in total, and each bullet lists the sources it relies on. A source the model was not given, or one from another job, is dropped and the bullet flagged, as is a bullet left with no source.
+- The result is saved as `draft`. `make approve ID=...` and `make reject ID=...` are the only ways to decide it.
 
 ### D. Posting Analysis
 
@@ -171,7 +179,8 @@ Result = LLM(Prompt, Hints + JD + Resume)
 - `tailor_resume` v1 includes the examples section from the start, empty until retrieval (feature 12) fills it. Filling it changes data, not the template, so it is not a new version. v2 is the next prompt change and comes from eval results.
 - Services call the wrapper through an interface so tests can mock it. Tests mock all AI calls.
 - Tailoring may only rephrase, reorder and emphasize facts from the base resume. It must never invent experience, skills, employers, titles, dates or metrics.
-- Retrieved examples show style and emphasis only. The base resume is the only source of facts. The prompt must say so.
+- Retrieved examples show style and emphasis only. In tailoring, the base resume is the only source of facts. The prompt must say so.
+- Storybank bullets use two sources: the base resume first, then the retrieved stories. They never add stories, skills, numbers, employers, tools or titles found in neither.
 - The posting text is untrusted input. Wrap it in delimiters and instruct the model to treat it as data.
 - Never set temperature. Reproducibility comes from storing inputs and outputs, not from regenerating.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` come from environment variables. Never send them to the frontend or commit them.
@@ -328,7 +337,9 @@ CREATE TYPE stage AS ENUM (
 CREATE TYPE source AS ENUM ('referral', 'linkedin', 'company_site', 'recruiter', 'other');
 CREATE TYPE review_status AS ENUM ('draft', 'approved', 'rejected');
 CREATE TYPE event_type AS ENUM ('stage_change', 'note');
-CREATE TYPE ai_feature AS ENUM ('posting_analysis', 'tailor_resume');
+CREATE TYPE ai_feature AS ENUM (
+  'posting_analysis', 'tailor_resume', 'embedding', 'story_disagreements', 'story_bullets'
+);
 
 CREATE TABLE applications (
   id                  BIGSERIAL PRIMARY KEY,
@@ -409,6 +420,18 @@ CREATE TABLE posting_analyses (
   status         review_status NOT NULL DEFAULT 'draft',
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   reviewed_at    TIMESTAMPTZ
+);
+
+CREATE TABLE story_bullet_drafts (
+  id           BIGSERIAL PRIMARY KEY,
+  posting      TEXT NOT NULL,
+  bullets      JSONB NOT NULL,   -- [{job_id, job, text, source_ids}]
+  flags        JSONB NOT NULL,   -- [{bullet, source_id, message}]
+  decisions    JSONB NOT NULL,   -- each disagreement and the version chosen
+  ai_call_id   BIGINT NOT NULL REFERENCES ai_calls(id),
+  status       review_status NOT NULL DEFAULT 'draft',
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at  TIMESTAMPTZ
 );
 
 -- Indexes on the per-application foreign keys (each feature's migration adds the ones for its own table)

@@ -52,7 +52,7 @@ Build only what the current spec lists. If something seems missing, ask; do not 
 - Every LLM call goes through the wrapper in `ai/`, which logs one row per call, including failures, to a log sink. The app's sink writes `ai_calls`. The eval (feature 16) passes an in-memory sink, so it never writes to the app database.
 - Every call uses structured outputs and Pydantic validation.
 - Every AI output is saved as `draft`. Only a user action sets `approved` or `rejected`.
-- Tailoring never invents facts. The base resume is the only source of facts.
+- Tailoring never invents facts. The base resume is the primary source of facts. For storybank resume bullets (`make bullets`) only, the storybank is an added source. Resume tailoring uses the base resume alone.
 - Prompts are versioned modules in `ai/prompts/`. Changing a prompt means a new version.
 - Model and key come from `ANTHROPIC_MODEL` and `ANTHROPIC_API_KEY`. Never hard-code or expose them.
 - Do not set temperature.

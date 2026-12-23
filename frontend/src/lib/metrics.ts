@@ -34,7 +34,12 @@ export interface PipelineMetrics {
   resume_comparison: { tailored: ResponseRate; base: ResponseRate }
 }
 
-export type AIFeature = 'posting_analysis' | 'tailor_resume' | 'embedding'
+export type AIFeature =
+  | 'posting_analysis'
+  | 'tailor_resume'
+  | 'embedding'
+  | 'story_disagreements'
+  | 'story_bullets'
 
 export interface AIMetricsRow {
   feature: AIFeature
@@ -67,6 +72,8 @@ const FEATURE_LABELS: Record<AIFeature, string> = {
   posting_analysis: 'Posting analysis',
   tailor_resume: 'Tailor resume',
   embedding: 'Embedding',
+  story_disagreements: 'Story disagreements',
+  story_bullets: 'Story bullets',
 }
 
 export function featureLabel(feature: AIFeature): string {

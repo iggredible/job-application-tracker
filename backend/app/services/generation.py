@@ -7,10 +7,22 @@ these directly with an in-memory log sink.
 
 from collections.abc import Sequence
 
-from app.ai.prompts import PromptModule, posting_analysis, tailor_resume
-from app.ai.schemas import PostingAnalysisOutput, Requirement, TailoredResume
+from app.ai.prompts import (
+    PromptModule,
+    posting_analysis,
+    story_bullets,
+    story_disagreements,
+    tailor_resume,
+)
+from app.ai.schemas import (
+    Disagreements,
+    PostingAnalysisOutput,
+    Requirement,
+    StoryBullets,
+    TailoredResume,
+)
 from app.ai.types import AIClient, AIResult
-from app.models import AIFeature
+from app.models import AIFeature, Story
 from app.services.retrieval import RetrievedExample, format_examples
 
 MAX_KEYWORDS = 25
@@ -65,6 +77,59 @@ def tailor(
         output_model=TailoredResume,
         application_id=application_id,
         retrieved_example_ids=[example.resume_id for example in examples],
+    )
+
+
+def find_disagreements(
+    client: AIClient, *, resume: str, stories: Sequence[Story], retrieved_ids: list[int]
+) -> AIResult[Disagreements]:
+    """List the facts where the resume and a story disagree. One call, logged by the client.
+
+    `resume` is the numbered resume. `retrieved_ids` are the ids of the stories retrieval
+    returned, logged on the call.
+    """
+    return client.generate(
+        feature=AIFeature.STORY_DISAGREEMENTS,
+        prompt=story_disagreements.render(resume=resume, stories=_format_stories(stories)),
+        output_model=Disagreements,
+        retrieved_example_ids=retrieved_ids,
+    )
+
+
+def write_bullets(
+    client: AIClient,
+    *,
+    posting_text: str,
+    resume: str,
+    stories: Sequence[Story],
+    decisions: Sequence[tuple[str, str, str]],
+    retrieved_ids: list[int],
+) -> AIResult[StoryBullets]:
+    """Write resume bullets from the numbered resume and the stories. One call, logged.
+
+    Each decision is (topic, version to use, version not to state). The output is the model's
+    structure as it came: the service checks the cited ids and the counts.
+    """
+    chosen = "\n".join(
+        f"- {topic}\n  Use: {use}\n  Do not state: {avoid}" for topic, use, avoid in decisions
+    )
+    return client.generate(
+        feature=AIFeature.STORY_BULLETS,
+        prompt=story_bullets.render(
+            posting=posting_text,
+            resume=resume,
+            stories=_format_stories(stories),
+            decisions=chosen,
+        ),
+        output_model=StoryBullets,
+        retrieved_example_ids=retrieved_ids,
+    )
+
+
+def _format_stories(stories: Sequence[Story]) -> str:
+    return "\n\n".join(
+        f"[S{story.id}] {story.title}\nEmployer: {story.employer}\n{story.text}"
+        for story in stories
     )
 
 

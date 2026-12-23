@@ -343,6 +343,25 @@ The storybank is one table, `stories`, with one embedding per story and no chunk
 - `make stories DIR=...` inserts and embeds the stories in a folder's `.md` files. A story is matched by title and employer, and loading never updates a stored one.
 - A stored story changes only through `StoryService.save_text()`, when the user presses Save on the Stories page. It embeds first, so a failed call leaves the row unchanged.
 
+### Bullets from the storybank
+
+`make bullets JD=path` runs `StoryBulletService.write()`: retrieve stories, ask about disagreements, write, check, save.
+
+| Step | Who | Where |
+| --- | --- | --- |
+| Give resume bullets ids (`R1`) and jobs ids (`J1`) | Code | `services/resume_sources.py` |
+| Retrieve stories, keep those whose employer a job heading names | Code | `services/story_retrieval.py`, `services/story_bullets.py` |
+| List facts where the resume and a story disagree (skipped with no story) | Model | `find_disagreements()`, prompt `story_disagreements` v1 |
+| Choose a version | User | `scripts/write_bullets.py` |
+| Write the bullets | Model | `write_bullets()`, prompt `story_bullets` v1 |
+| Drop and flag bad source ids, cut to 6 a job and 10 in total | Code | `check_bullets()` |
+| Approve or reject | User | `StoryBulletReviewService`, through `review.apply_decision()` |
+
+- Both calls log the retrieved story ids in `ai_calls.retrieved_example_ids`. For the other features those ids are resume ids.
+- A cut keeps bullets with the closest stories first, then resume-only bullets in the model's order, and never takes a job below 2. With more than five jobs the minimum wins over the total.
+- Keeping a rejected version of a disputed fact out of the text relies on the prompt. No code checks it.
+- A draft is saved only after every call works, in `story_bullet_drafts`.
+
 ## Testing
 
 | What | How |

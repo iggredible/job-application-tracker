@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { cloneElement, type ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { featureLabel } from '@/lib/metrics'
 import { mockApi, renderAt } from '@/test-utils'
 
 // jsdom has no layout, so the real ResponsiveContainer measures 0 by 0 and draws nothing. Give
@@ -448,4 +449,9 @@ describe('Insights page', () => {
       expect(within(ai).getByRole('alert').textContent).toMatch(/could not load/i)
     })
   })
+})
+
+it('names the two story features', () => {
+  expect(featureLabel('story_disagreements')).toBe('Story disagreements')
+  expect(featureLabel('story_bullets')).toBe('Story bullets')
 })
