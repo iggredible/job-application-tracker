@@ -24,6 +24,7 @@ from app.models.base import Base, enum_type
 class AIFeature(enum.Enum):
     POSTING_ANALYSIS = "posting_analysis"
     TAILOR_RESUME = "tailor_resume"
+    EMBEDDING = "embedding"
 
 
 class AICall(Base):
