@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 const links = [
   { to: '/', label: 'Applications', end: true },
   { to: '/resume', label: 'Resume', end: false },
+  { to: '/stories', label: 'Stories', end: false },
   { to: '/insights', label: 'Insights', end: false },
 ]
 
