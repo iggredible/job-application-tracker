@@ -25,6 +25,8 @@ class AIFeature(enum.Enum):
     POSTING_ANALYSIS = "posting_analysis"
     TAILOR_RESUME = "tailor_resume"
     EMBEDDING = "embedding"
+    STORY_DISAGREEMENTS = "story_disagreements"
+    STORY_BULLETS = "story_bullets"
 
 
 class AICall(Base):

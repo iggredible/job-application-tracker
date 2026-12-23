@@ -1,7 +1,7 @@
 DEV_DB := job_tracker
 TEST_DB := job_tracker_test
 
-.PHONY: setup dev test lint seed eval stories match
+.PHONY: setup dev test lint seed eval stories match bullets approve reject
 
 # Create the dev and test databases, run migrations, install dependencies.
 setup:
@@ -41,6 +41,17 @@ stories:
 match:
 	@test -n "$(JD)" || { echo "Usage: make match JD=path/to/posting.txt"; exit 1; }
 	jd=$$(realpath "$(JD)") && cd backend && uv run python -m scripts.match_stories "$$jd"
+
+# Write resume bullets for the posting in the file JD from the base resume and the storybank, and
+# save them as a draft. Costs money; needs the Anthropic and Voyage settings in .env.
+bullets:
+	@test -n "$(JD)" || { echo "Usage: make bullets JD=path/to/posting.txt"; exit 1; }
+	@jd=$$(realpath "$(JD)") && cd backend && uv run python -m scripts.write_bullets "$$jd"
+
+# Approve or reject a draft written by `make bullets`.
+approve reject:
+	@test -n "$(ID)" || { echo "Usage: make $@ ID=1"; exit 1; }
+	@cd backend && uv run python -m scripts.review_bullets $@ "$(ID)"
 
 # Run the prompt eval against the real model. Costs money; needs ANTHROPIC_API_KEY and
 # ANTHROPIC_MODEL in .env. Writes evals/results/. Never runs in CI.

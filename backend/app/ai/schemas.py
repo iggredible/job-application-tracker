@@ -35,3 +35,25 @@ class TailoredResume(BaseModel):
     summary: str
     experiences: list[Experience]
     skills: list[str]
+
+
+class StoryBullet(BaseModel):
+    job_id: str
+    text: str
+    source_ids: list[str]
+
+
+class StoryBullets(BaseModel):
+    bullets: list[StoryBullet]
+
+
+class Disagreement(BaseModel):
+    topic: str
+    resume_id: str | None  # None when the resume states the fact outside its bullets
+    story_id: str
+    resume_version: str
+    story_version: str
+
+
+class Disagreements(BaseModel):
+    disagreements: list[Disagreement]

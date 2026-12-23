@@ -4,6 +4,7 @@ from app.models.base import Base
 from app.models.posting_analysis import PostingAnalysis
 from app.models.resume import Resume, ReviewStatus
 from app.models.story import Story
+from app.models.story_bullet_draft import StoryBulletDraft
 from app.models.timeline_event import EventType, TimelineEvent
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "Source",
     "Stage",
     "Story",
+    "StoryBulletDraft",
     "TimelineEvent",
 ]

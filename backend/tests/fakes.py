@@ -95,7 +95,9 @@ class StubAnthropic:
 
 
 class FakeAIClient:
-    """Returns a canned output, or raises a canned `AIError`, after logging like production."""
+    """Returns a canned output, or raises a canned `AIError`, after logging like production.
+
+    For a flow that makes several calls, `replies` gives one output or error class per call."""
 
     model = "fake-model"
 
@@ -105,10 +107,12 @@ class FakeAIClient:
         *,
         output: BaseModel | None = None,
         error: type[AIError] | None = None,
+        replies: list[BaseModel | type[AIError]] | None = None,
     ) -> None:
         self.sink = sink
         self._output = output
         self._error = error
+        self._replies = None if replies is None else list(replies)
         self.calls: list[dict[str, Any]] = []
 
     def generate[T: BaseModel](
@@ -122,7 +126,12 @@ class FakeAIClient:
         max_tokens: int | None = None,
     ) -> AIResult[T]:
         self.calls.append({"feature": feature, "prompt": prompt, "output_model": output_model})
-        failed = self._error is not None
+        output, error = self._output, self._error
+        if self._replies is not None:
+            reply = self._replies.pop(0)
+            is_error = isinstance(reply, type)
+            output, error = (None, reply) if is_error else (reply, None)
+        failed = error is not None
         ai_call_id = self.sink.write(
             AICallRecord(
                 application_id=application_id,
@@ -133,9 +142,7 @@ class FakeAIClient:
                     "system": prompt.system,
                     "messages": [{"role": "user", "content": prompt.user}],
                 },
-                response_json=None
-                if failed or self._output is None
-                else self._output.model_dump(mode="json"),
+                response_json=None if failed or output is None else output.model_dump(mode="json"),
                 retrieved_example_ids=retrieved_example_ids or [],
                 input_tokens=None,
                 output_tokens=None,
@@ -143,13 +150,13 @@ class FakeAIClient:
                 latency_ms=0,
                 schema_valid=not failed,
                 stop_reason=None,
-                error=f"fake: {self._error.__name__}" if self._error else None,
+                error=f"fake: {error.__name__}" if error else None,
             )
         )
-        if self._error is not None:
-            raise self._error("fake failure", ai_call_id)
-        assert isinstance(self._output, output_model)
-        return AIResult(output=self._output, ai_call_id=ai_call_id)
+        if error is not None:
+            raise error("fake failure", ai_call_id)
+        assert isinstance(output, output_model)
+        return AIResult(output=output, ai_call_id=ai_call_id)
 
 
 def fake_vector(text: str) -> list[float]:
