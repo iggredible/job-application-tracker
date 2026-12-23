@@ -1,0 +1,10 @@
+Platform Engineer
+
+We are moving every service to Kubernetes and need someone to own the cluster.
+
+What you will do:
+- Operate Kubernetes in production and write Helm charts
+- Manage infrastructure as code with Terraform
+- Keep deployments safe with GitHub Actions and Docker
+
+Requirements: Kubernetes, Helm, Terraform, Docker, AWS.

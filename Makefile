@@ -1,7 +1,7 @@
 DEV_DB := job_tracker
 TEST_DB := job_tracker_test
 
-.PHONY: setup dev test lint seed eval stories match bullets approve reject
+.PHONY: setup dev test lint seed eval eval-facts stories match bullets approve reject
 
 # Create the dev and test databases, run migrations, install dependencies.
 setup:
@@ -58,6 +58,11 @@ approve reject:
 # `make eval ARGS=--prompts=v2` measures the v2 tailoring prompt; the default is v1, which the app runs.
 eval:
 	cd backend && uv run python -m evals.run $(ARGS)
+
+# Check that resume bullets trace to their sources, for the postings in evals/jds/. Costs money;
+# needs the Anthropic and Voyage settings in .env. Writes evals/results/. Never runs in CI.
+eval-facts:
+	cd backend && uv run python -m evals.run_fact_check
 
 test:
 	cd backend && uv run pytest

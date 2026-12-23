@@ -1,0 +1,11 @@
+Senior Backend Engineer, Payments
+
+We run the payments platform for a mid-sized marketplace. You will keep our APIs fast and our
+cloud costs sensible.
+
+What you will do:
+- Cut latency in Python services backed by PostgreSQL and Redis
+- Find waste in our AWS bill and remove it
+- Review designs and mentor newer engineers
+
+Requirements: Python, PostgreSQL, caching, AWS, and a record of measurable improvements.
