@@ -1,7 +1,7 @@
 DEV_DB := job_tracker
 TEST_DB := job_tracker_test
 
-.PHONY: setup dev test lint seed eval stories
+.PHONY: setup dev test lint seed eval stories match
 
 # Create the dev and test databases, run migrations, install dependencies.
 setup:
@@ -35,6 +35,12 @@ seed:
 stories:
 	@test -n "$(DIR)" || { echo "Usage: make stories DIR=path/to/folder"; exit 1; }
 	dir=$$(cd "$(DIR)" && pwd) && cd backend && uv run python -m scripts.load_stories "$$dir"
+
+# Print the 5 stories closest to the job posting in the file JD. Embeds the posting, which costs
+# money and needs VOYAGE_API_KEY and EMBEDDING_MODEL in .env.
+match:
+	@test -n "$(JD)" || { echo "Usage: make match JD=path/to/posting.txt"; exit 1; }
+	jd=$$(realpath "$(JD)") && cd backend && uv run python -m scripts.match_stories "$$jd"
 
 # Run the prompt eval against the real model. Costs money; needs ANTHROPIC_API_KEY and
 # ANTHROPIC_MODEL in .env. Writes evals/results/. Never runs in CI.
