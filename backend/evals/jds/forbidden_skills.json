@@ -1,0 +1,3 @@
+{
+  "kubernetes_platform": ["Kubernetes", "Helm", "Terraform"]
+}

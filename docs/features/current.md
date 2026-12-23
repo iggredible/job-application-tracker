@@ -12,6 +12,7 @@ In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no nu
 
 - `make bullets JD=path` writes bullets from the base resume and retrieved stories, saved as a draft.
 - `make approve ID=...` and `make reject ID=...` decide it.
+- `make eval-facts` checks that each bullet traces to its sources, on the three postings in `backend/evals/jds/`.
 
 ## Decisions
 
@@ -21,6 +22,10 @@ In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no nu
 - A disagreement citing an unknown id is still asked, marked unverified.
 - A source from another job is dropped and flagged like an invented one, so each story and bullet keeps its employer.
 - A story with no employer on the resume is not sent to the model, and its title is printed.
+- The fact check reads the model's bullets before the app drops unknown ids.
+- The fact-check eval searches the sample stories in memory with the seed resume, so no real story reaches `evals/results/`.
+- A posting can list forbidden skills in `evals/jds/forbidden_skills.json` (approved addition to the four rules).
+- The fact check does not see employers that no source names, or a disputed fact reworded without its numbers.
 
 ## Notes
 
@@ -28,6 +33,7 @@ In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no nu
 
 - Migration `0014` must be applied to the dev database (`cd backend && uv run alembic upgrade head`).
 - Not yet run against the real model.
+- `make eval-facts` passed 3 of 3 on 2026-12-23 (claude-sonnet-5-5).
 
 ## History
 

@@ -73,7 +73,7 @@ class StoryBulletService:
             )
 
         retrieved = self._retriever.find(posting)
-        eligible = [r for r in retrieved if any(j.employs(r.story.employer) for j in sources.jobs)]
+        eligible = eligible_stories(retrieved, sources)
         stories = [r.story for r in eligible]
         retrieved_ids = [r.story.id for r in retrieved]
 
@@ -83,7 +83,7 @@ class StoryBulletService:
             posting_text=posting,
             resume=sources.numbered,
             stories=stories,
-            decisions=[_versions(d) for d in decisions],
+            decisions=[versions(d) for d in decisions],
             retrieved_ids=retrieved_ids,
         )
         bullets, flags = check_bullets(result.output.bullets, sources, eligible)
@@ -114,21 +114,39 @@ class StoryBulletService:
         found = find_disagreements(
             self._client, resume=sources.numbered, stories=stories, retrieved_ids=retrieved_ids
         ).output.disagreements
-        resume_ids = {b.id for b in sources.bullets}
-        story_ids = {f"S{s.id}" for s in stories}
-        decisions = []
-        for item in found:
-            unknown = [
-                source_id
-                for source_id, known in ((item.resume_id, resume_ids), (item.story_id, story_ids))
-                if source_id is not None and source_id not in known
-            ]
-            chosen = choose(item, unknown)
-            decisions.append({**item.model_dump(), "chosen": chosen, "verified": not unknown})
-        return decisions
+        return settle(found, sources, stories, choose)
 
 
-def _versions(decision: dict) -> tuple[str, str, str]:
+def eligible_stories(
+    retrieved: Sequence[RetrievedStory], sources: ResumeSources
+) -> list[RetrievedStory]:
+    """The stories from an employer on the resume. Only these are given to the model."""
+    return [r for r in retrieved if any(j.employs(r.story.employer) for j in sources.jobs)]
+
+
+def settle(
+    found: Sequence[Disagreement],
+    sources: ResumeSources,
+    stories: Sequence[Story],
+    choose: Chooser,
+) -> list[dict]:
+    """Ask which version of each disagreement to use. An id the model was never given leaves it
+    unverified."""
+    resume_ids = {b.id for b in sources.bullets}
+    story_ids = {f"S{s.id}" for s in stories}
+    decisions = []
+    for item in found:
+        unknown = [
+            source_id
+            for source_id, known in ((item.resume_id, resume_ids), (item.story_id, story_ids))
+            if source_id is not None and source_id not in known
+        ]
+        chosen = choose(item, unknown)
+        decisions.append({**item.model_dump(), "chosen": chosen, "verified": not unknown})
+    return decisions
+
+
+def versions(decision: dict) -> tuple[str, str, str]:
     """(topic, version to use, version not to state)."""
     use, avoid = decision["resume_version"], decision["story_version"]
     if decision["chosen"] == STORY:

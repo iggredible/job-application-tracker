@@ -58,7 +58,7 @@ _MONTH = re.compile(
 _BULLET = re.compile(r"^\s*[-*+]\s+")
 
 
-def _normalize(text: str) -> str:
+def normalize(text: str) -> str:
     """Lowercase, en and em dashes as hyphens, `**` removed, every run of whitespace as one space.
 
     `**` is removed with no space in its place: `**Lead** Software` becomes `lead software`, and
@@ -67,13 +67,13 @@ def _normalize(text: str) -> str:
     return " ".join(text.casefold().replace("–", "-").replace("—", "-").replace("**", "").split())
 
 
-def _found(normalized_text: str, value: str) -> bool:
+def found(normalized_text: str, value: str) -> bool:
     """Whether the value appears in the (already normalized) text as a whole word or phrase.
 
     `\\b` cannot be used: terms such as `c++` and `.net` start or end with punctuation. The match
     must not touch a word character on either side instead.
     """
-    phrase = _normalize(value)
+    phrase = normalize(value)
     return bool(phrase) and bool(re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized_text))
 
 
@@ -85,7 +85,7 @@ def _ordered(flags: list[Flag]) -> list[Flag]:
     return sorted(flags, key=lambda flag: FIELDS.index(flag.field))  # stable
 
 
-def _numbers(text: str) -> list[tuple[str, str]]:
+def numbers(text: str) -> list[tuple[str, str]]:
     """(token as written, key) for each number in the text."""
     found = []
     for match in _NUMBER.finditer(text):
@@ -104,7 +104,7 @@ def _dates_facts(text: str) -> tuple[set[str], set[str]]:
 def _number_flags(lines: list[str], base_text: str) -> list[Flag]:
     """A flag for each distinct number in the lines that the base resume does not have, with the
     start of its first line as context."""
-    known = {key for _, key in _numbers(base_text)}
+    known = {key for _, key in numbers(base_text)}
     flags: dict[str, Flag] = {}
     for line in lines:
         for match in _NUMBER.finditer(line):
@@ -121,11 +121,11 @@ def _number_flags(lines: list[str], base_text: str) -> list[Flag]:
 
 def _keyword_flags(keywords: list[str], draft_lines: list[str], base_normalized: str) -> list[Flag]:
     """A flag for each keyword that the draft uses and the base resume does not have."""
-    draft = _normalize("\n".join(draft_lines))
+    draft = normalize("\n".join(draft_lines))
     flags: dict[str, Flag] = {}
     for keyword in keywords:
-        key = _normalize(keyword)
-        if key and key not in flags and _found(draft, key) and not _found(base_normalized, key):
+        key = normalize(keyword)
+        if key and key not in flags and found(draft, key) and not found(base_normalized, key):
             flags[key] = _flag("keyword", keyword)
     return list(flags.values())
 
@@ -138,14 +138,14 @@ def check(tailored: TailoredResume, base_text: str, keywords: list[str]) -> list
     summary or a bullet must be a number in the base resume. An approved analysis keyword that
     the draft uses (summary, bullets or skills) must be in the base resume too.
     """
-    base = _normalize(base_text)
+    base = normalize(base_text)
     base_years, base_months = _dates_facts(base_text)
     flags: list[Flag] = []
     seen: set[tuple[str, str]] = set()
 
     def add_structural(field: str, value: str) -> None:
-        key = (field, _normalize(value))
-        if key[1] and key not in seen and not _found(base, value):
+        key = (field, normalize(value))
+        if key[1] and key not in seen and not found(base, value):
             seen.add(key)
             flags.append(_flag(field, value))
 
@@ -153,7 +153,7 @@ def check(tailored: TailoredResume, base_text: str, keywords: list[str]) -> list
         add_structural("employer", job.employer)
         add_structural("title", job.title)
         years, months = _dates_facts(job.dates)
-        key = ("dates", _normalize(job.dates))
+        key = ("dates", normalize(job.dates))
         if (years - base_years or months - base_months) and key not in seen:
             seen.add(key)
             flags.append(_flag("dates", job.dates))
@@ -202,10 +202,10 @@ def current_flags(
     in the text. Number and keyword flags are calculated again from the text, so a number or a
     keyword the user adds is flagged too. A structural fact the user adds is not re-checked.
     """
-    text = _normalize(content_markdown)
-    numbers, draft = _markdown_lines(content_markdown)
-    kept = [flag for flag in flags if flag.field in STRUCTURAL and _found(text, flag.value)]
-    fresh = _number_flags(numbers, base_text) + _keyword_flags(
-        keywords, draft, _normalize(base_text)
+    text = normalize(content_markdown)
+    number_lines, draft = _markdown_lines(content_markdown)
+    kept = [flag for flag in flags if flag.field in STRUCTURAL and found(text, flag.value)]
+    fresh = _number_flags(number_lines, base_text) + _keyword_flags(
+        keywords, draft, normalize(base_text)
     )
     return _ordered(kept + fresh)

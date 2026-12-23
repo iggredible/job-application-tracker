@@ -1,0 +1,295 @@
+{
+  "ran_at": "2026-12-23T21:40:46.102045+00:00",
+  "model": "claude-sonnet-5-5",
+  "prompt_versions": {
+    "story_bullets": "v1",
+    "story_disagreements": "v1"
+  },
+  "passed": 3,
+  "total": 3,
+  "postings": [
+    {
+      "name": "kubernetes_platform",
+      "retrieved": [
+        {
+          "id": "S1",
+          "title": "Faster releases with Docker and GitHub Actions",
+          "distance": 0.5473
+        },
+        {
+          "id": "S5",
+          "title": "Trimming the cloud bill",
+          "distance": 0.639
+        }
+      ],
+      "disagreements": [
+        {
+          "topic": "Cloud spend reduction percentage",
+          "resume_id": "R6",
+          "story_id": "S5",
+          "resume_version": "Reduced cloud spend by 22% by right-sizing AWS instances and removing idle resources",
+          "story_version": "Monthly AWS bill fell by 30% after right-sizing instances and removing idle ones",
+          "chosen": "resume",
+          "verified": true
+        }
+      ],
+      "bullets": [
+        {
+          "job_id": "J2",
+          "text": "Moved deployments to Docker and GitHub Actions, with a smoke test before traffic switched, cutting release time from 3h to 20min.",
+          "source_ids": [
+            "R9",
+            "S1"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Added structured logging and alerts that halved the time to find production errors.",
+          "source_ids": [
+            "R11"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Designed a REST API for partner integrations used by 60 customers.",
+          "source_ids": [
+            "R7"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Reduced cloud spend by 22% by right-sizing AWS instances and removing idle resources.",
+          "source_ids": [
+            "R6",
+            "S5"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Led the move of a Django monolith to FastAPI services serving 2M requests a day.",
+          "source_ids": [
+            "R2"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Introduced contract tests with pytest that caught breaking API changes before release.",
+          "source_ids": [
+            "R4"
+          ]
+        },
+        {
+          "job_id": "J3",
+          "text": "Automated the weekly data export with a Python script and a Linux cron job.",
+          "source_ids": [
+            "R15"
+          ]
+        },
+        {
+          "job_id": "J3",
+          "text": "Wrote unit tests that raised coverage from 31% to 74% across the main app.",
+          "source_ids": [
+            "R14"
+          ]
+        }
+      ],
+      "failures": [],
+      "error": null,
+      "passed": true,
+      "tokens": {
+        "input": 4156,
+        "output": 562
+      },
+      "cost": "0.013932"
+    },
+    {
+      "name": "payments_backend",
+      "retrieved": [
+        {
+          "id": "S4",
+          "title": "Cutting API latency with a cache",
+          "distance": 0.364
+        },
+        {
+          "id": "S5",
+          "title": "Trimming the cloud bill",
+          "distance": 0.4911
+        },
+        {
+          "id": "S2",
+          "title": "The nightly lock on orders",
+          "distance": 0.6168
+        },
+        {
+          "id": "S6",
+          "title": "Mentoring through design review",
+          "distance": 0.6432
+        }
+      ],
+      "disagreements": [
+        {
+          "topic": "Cloud spend reduction percentage",
+          "resume_id": "R6",
+          "story_id": "S5",
+          "resume_version": "Reduced cloud spend by 22%",
+          "story_version": "Monthly bill fell by 30%",
+          "chosen": "resume",
+          "verified": true
+        }
+      ],
+      "bullets": [
+        {
+          "job_id": "J1",
+          "text": "Cut p95 API latency from 480ms to 190ms by profiling slow endpoints and putting Redis caching in front of PostgreSQL, with cache invalidation on every write.",
+          "source_ids": [
+            "R1",
+            "S4"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Reduced cloud spend by 22% by listing every AWS instance with its real usage, right-sizing the large ones and removing idle resources.",
+          "source_ids": [
+            "R6",
+            "S5"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Mentored four engineers and ran the weekly design review for the payments team, asking authors for a one-page note first and pairing with first-timers, and all four went on to lead a review of their own.",
+          "source_ids": [
+            "R5",
+            "S6"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Led the move of a Django monolith to FastAPI services serving 2M requests a day.",
+          "source_ids": [
+            "R2"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Built a Celery job pipeline that processes 40k invoices a night with retries.",
+          "source_ids": [
+            "R3"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Wrote SQL migrations and query fixes that removed a nightly 9 minute lock on orders, rewriting a one-transaction cleanup job to run in small batches with a supporting index.",
+          "source_ids": [
+            "R10",
+            "S2"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Added structured logging and alerts that halved the time to find production errors.",
+          "source_ids": [
+            "R11"
+          ]
+        }
+      ],
+      "failures": [],
+      "error": null,
+      "passed": true,
+      "tokens": {
+        "input": 4607,
+        "output": 583
+      },
+      "cost": "0.015044"
+    },
+    {
+      "name": "release_engineering",
+      "retrieved": [
+        {
+          "id": "S1",
+          "title": "Faster releases with Docker and GitHub Actions",
+          "distance": 0.3842
+        },
+        {
+          "id": "S3",
+          "title": "Raising test coverage on a booking app",
+          "distance": 0.4532
+        },
+        {
+          "id": "S4",
+          "title": "Cutting API latency with a cache",
+          "distance": 0.6498
+        }
+      ],
+      "disagreements": [],
+      "bullets": [
+        {
+          "job_id": "J1",
+          "text": "Introduced contract tests with pytest that caught breaking API changes before release.",
+          "source_ids": [
+            "R4"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Led the move of a Django monolith to FastAPI services serving 2M requests a day.",
+          "source_ids": [
+            "R2"
+          ]
+        },
+        {
+          "job_id": "J1",
+          "text": "Cut p95 API latency from 480ms to 190ms by profiling slow endpoints and putting Redis caching in front of PostgreSQL with cache invalidation on every write.",
+          "source_ids": [
+            "R1",
+            "S4"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Moved deployments to Docker and GitHub Actions, with a smoke test before traffic switched, cutting release time from 3h to 20min.",
+          "source_ids": [
+            "R9",
+            "S1"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Added structured logging and alerts that halved the time to find production errors.",
+          "source_ids": [
+            "R11"
+          ]
+        },
+        {
+          "job_id": "J2",
+          "text": "Wrote SQL migrations and query fixes that removed a nightly 9 minute lock on orders.",
+          "source_ids": [
+            "R10"
+          ]
+        },
+        {
+          "job_id": "J3",
+          "text": "Raised test coverage from 31% to 74% by writing unit tests for the booking and payment paths first and adding a coverage check to every pull request.",
+          "source_ids": [
+            "R14",
+            "S3"
+          ]
+        },
+        {
+          "job_id": "J3",
+          "text": "Automated the weekly data export with a Python script and a Linux cron job.",
+          "source_ids": [
+            "R15"
+          ]
+        }
+      ],
+      "failures": [],
+      "error": null,
+      "passed": true,
+      "tokens": {
+        "input": 4452,
+        "output": 511
+      },
+      "cost": "0.014014"
+    }
+  ]
+}

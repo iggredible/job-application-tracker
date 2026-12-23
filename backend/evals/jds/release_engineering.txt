@@ -1,0 +1,10 @@
+Software Engineer, Developer Experience
+
+Our releases are slow and our tests are thin. We want someone who has fixed that before.
+
+What you will do:
+- Make deployments routine with Docker and GitHub Actions
+- Raise test coverage and catch breaking changes before release
+- Improve logging and alerting so production errors are found quickly
+
+Requirements: Python, Docker, CI/CD, pytest, SQL.
