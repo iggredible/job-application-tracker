@@ -11,6 +11,10 @@ from app.models import Story
 from app.repositories.stories import StoryRepository
 
 DEFAULT_LIMIT = 5
+# A story farther than this from the posting is not a match. Measured with voyage-4 on made-up
+# postings: unrelated ones came no closer than 0.68, and longer related ones reached 0.65. It is
+# loose on purpose, and needs checking again if the embedding model changes.
+MAX_DISTANCE = 0.65
 
 
 class EmptyPostingError(Exception):
@@ -25,7 +29,7 @@ class RetrievedStory:
 
 class StoryRetriever(Protocol):
     def find(self, posting: str, limit: int = DEFAULT_LIMIT) -> list[RetrievedStory]:
-        """The closest stories, nearest first."""
+        """The closest stories within `MAX_DISTANCE`, nearest first. Empty if none are."""
         ...
 
 
@@ -41,4 +45,5 @@ class VectorStoryRetriever:
         return [
             RetrievedStory(story, distance)
             for story, distance in self._repo.nearest(result.vectors[0], limit)
+            if distance <= MAX_DISTANCE
         ]

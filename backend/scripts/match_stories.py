@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No match: {error}", file=sys.stderr)
         return 1
     if not matches:
-        print("No stories to match.")
+        print("No matching stories.")
     for rank, match in enumerate(matches, start=1):
         employer = match.story.employer or "-"
         print(f"{rank}. {match.story.title} | {employer} | {match.distance:.4f}")

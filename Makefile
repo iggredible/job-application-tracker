@@ -36,7 +36,7 @@ stories:
 	@test -n "$(DIR)" || { echo "Usage: make stories DIR=path/to/folder"; exit 1; }
 	dir=$$(cd "$(DIR)" && pwd) && cd backend && uv run python -m scripts.load_stories "$$dir"
 
-# Print the 5 stories closest to the job posting in the file JD. Embeds the posting, which costs
+# Print up to 5 stories that match the job posting in the file JD. Embeds the posting, which costs
 # money and needs VOYAGE_API_KEY and EMBEDDING_MODEL in .env.
 match:
 	@test -n "$(JD)" || { echo "Usage: make match JD=path/to/posting.txt"; exit 1; }
