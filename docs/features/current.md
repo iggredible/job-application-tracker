@@ -4,19 +4,30 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-Not started
+In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no numbered spec). Built and tested; the browser check of the Insights labels is outstanding.
 
 ## Goals
 
 <!-- What the spec requires, as bullets. -->
 
+- `make bullets JD=path` writes bullets from the base resume and retrieved stories, saved as a draft.
+- `make approve ID=...` and `make reject ID=...` decide it.
+
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
 
+- 2 to 6 bullets per job, at most 10 in total (the user's change to the PRD's 4 to 6).
+- A disagreement citing an unknown id is still asked, marked unverified.
+- A source from another job is dropped and flagged like an invented one, so each story and bullet keeps its employer.
+- A story with no employer on the resume is not sent to the model, and its title is printed.
+
 ## Notes
 
 <!-- Constraints, references and anything the next session needs. -->
+
+- Migration `0014` must be applied to the dev database (`cd backend && uv run alembic upgrade head`).
+- Not yet run against the real model.
 
 ## History
 
