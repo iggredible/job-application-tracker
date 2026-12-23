@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailoring from storybanks PRD</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--soft:light-dark(#4a5a6e,#a9b9ca);--line:light-dark(#d3dde6,#2a3b50);--sky:light-dark(#4fb3e8,#14506f);--tint:light-dark(#e6f4fc,#12263a);--hot:light-dark(#b34700,#ff9a52)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+header{background:var(--sky);padding:36px 0}
+.w{max-width:760px;margin:auto;padding-inline:20px}
+h1{font-size:38px;line-height:1.1;margin:0 0 10px}h2{font-size:21px;margin:0 0 6px}
+p{margin:0 0 8px}ul{margin:0;padding-left:1.2em}li{margin:.35em 0}
+#status{font-size:14px;margin:0}.todo{color:var(--soft)}
+main{padding-block:16px 80px}
+section{padding:16px;margin-inline:-16px;border-radius:12px}
+#open{background:var(--tint)}
+.ac{list-style:none;padding:0}.ac li{display:grid;grid-template-columns:56px 1fr;margin:0;padding:9px 0;border-top:1px solid var(--line)}.ac b{color:var(--hot)}
+.changed{outline:3px solid var(--sky)}
+#live{position:fixed;bottom:0;left:0;right:0;margin:0;padding:8px 20px;background:var(--ink);color:var(--bg);font-size:14px;text-align:center}
+#live:empty{display:none}
+@media print{#live{display:none}}
+</style>
+</head>
+<body>
+<header><div class="w" id="top">
+<h1>Tailoring from storybanks</h1>
+<p>Paste a job posting, get resume bullets traced to your resume and storybank, and check them for invented facts.</p>
+<p id="status">Approved, 2026-12-22</p>
+</div></header>
+<main class="w" id="prd">
+<section id="problem"><h2>Problem</h2>
+<p>You want resume bullets tailored to a job posting that draw on your base resume and your storybank (your own stories, in any format), with proof of which story each bullet came from and a check that nothing was invented.</p></section>
+<section id="goals"><h2>Goals</h2>
+<ul><li>Paste a posting and get tailored bullets written from the resume and storybank, with their sources.</li><li>Run one fact check that reports pass or fail.</li><li>The base resume stays the primary source of facts, and storybanks are an added one. The project rules need to say so.</li><li>Storybanks are not tied to resumes, so they can serve other uses later.</li><li>Buildable in one day, inside the existing tracker.</li></ul></section>
+<section id="non-goals"><h2>Not doing</h2>
+<ul><li>Using storybanks to answer interview questions (a later use)</li><li>One-page PDF output</li><li>Checks for AI-sounding wording or page length</li><li>Chrome extension</li><li>Hosted database</li><li>MCP server</li><li>Evidence store specs 18.1 to 18.10, keyword or combined search, AI judge, agent, deployment</li><li>A screen for input (a command is enough; a form is optional)</li></ul></section>
+<section id="stories"><h2>User stories</h2>
+<ul><li>I write stories in my storybank as Markdown, STAR format or not, one heading per story with its employer, and load them.</li><li>I give a job posting and see which stories match it best.</li><li>I get bullets written only from my resume and those stories, each naming its sources.</li><li>With nothing usable in my storybank, I still get bullets, drawn from my resume.</li><li>If the resume and a story disagree, I am asked before the disputed fact is used. The resume is the default.</li><li>The bullets are saved as a draft, and I approve or reject them.</li><li>I run the fact check over saved postings and see what passed and why anything failed.</li></ul></section>
+<section id="done"><h2>Done when</h2>
+<ul class="ac"><li><b>AC1</b><span>Loading the sample folder gives 6 stories. Loading it again adds and re-processes nothing.</span></li><li><b>AC2</b><span>For a pasted job description, you see the top 5 matching stories with title, employer and match distance.</span></li><li><b>AC3</b><span>You get 4 to 6 plain-text bullets, each listing its sources (stories, resume or both), followed by the cited stories' titles and resume text.</span></li><li><b>AC4</b><span>A source the model cites but was never given is removed from the bullet, and the bullet is flagged.</span></li><li><b>AC5</b><span>The fact check fails a bullet that cites no source, cites one it was not given, or has a number or employer missing from its cited sources.</span></li><li><b>AC6</b><span>The fact check runs on 3 saved job descriptions, one asking for a skill no story has, and prints PASS or FAIL with reasons.</span></li><li><b>AC7</b><span>Your real stories never appear in git.</span></li><li><b>AC8</b><span>The README explains the flow, latest results, what broke and what is next, in under 400 words.</span></li><li><b>AC9</b><span>Tests and lint pass, and no test makes a network call.</span></li><li><b>AC10</b><span>When the resume and a cited story disagree on a fact, you see both versions and are asked which to use before any bullet states it. The resume's version is the default.</span></li><li><b>AC11</b><span>With an empty storybank, or no story that fits, you still get bullets from the resume and are told no stories were used.</span></li><li><b>AC12</b><span>No bullet tells a story, or claims a skill, that neither the resume nor the storybank contains.</span></li><li><b>AC13</b><span>Generated bullets are saved as a draft. Only your own action marks them approved or rejected.</span></li><li><b>AC14</b><span>An empty posting is refused with a short message, before any model or embedding call.</span></li><li><b>AC15</b><span>If a model or embedding call fails, you see the error, no draft is saved, and you can run it again.</span></li></ul></section>
+<section id="assumptions"><h2>Assumptions</h2>
+<ul><li>This work builds on the branch for feature 18.1, reusing its pgvector setup instead of repeating it.</li><li>You approve or reject by command, with no new screen.</li><li>The first runs use the 6 made-up sample stories. You will add at least 6 of your own later.</li></ul></section>
+</main>
+<p id="live" role="status"></p>
+<script>
+// Live view: re-reads this file every second and swaps in what changed.
+if (location.protocol === 'file:') setTimeout(() => location.reload(), 2000);
+else if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  const $ = id => document.getElementById(id), live = $('live');
+  const name = s => s.querySelector('h2')?.textContent || s.id;
+  let last = '';
+  const tick = async () => {
+    try {
+      const text = await (await fetch(location.href, {cache: 'no-store'})).text();
+      if (text !== last && text.includes('</html>')) {
+        const next = new DOMParser().parseFromString(text, 'text/html');
+        const old = new Map([...$('prd').children].map(s => [s.id, s]));
+        const fresh = [...next.getElementById('prd').children];
+        const changed = fresh.filter(s => old.get(s.id)?.innerHTML !== s.innerHTML);
+        const gone = [...old.values()].filter(s => !fresh.some(f => f.id === s.id));
+        const head = $('top').innerHTML !== next.getElementById('top').innerHTML;
+        if (changed.length || gone.length || head) {
+          changed.forEach(s => s.classList.add('changed'));
+          $('prd').replaceChildren(...fresh);
+          $('top').innerHTML = next.getElementById('top').innerHTML;
+          document.title = next.title;
+          live.textContent = [changed.length && 'Updated: ' + changed.map(name).join(', '),
+            gone.length && 'Removed: ' + gone.map(name).join(', ')].filter(Boolean).join('. ') || 'Updated: title or status';
+          const first = changed[0];
+          if (first) { const r = first.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) first.scrollIntoView({block: 'center'}); }
+        } 
+        last = text;
+      }
+      if (live.textContent.startsWith('Live view')) live.textContent = '';
+    } catch { live.textContent = 'Live view disconnected. The file is safe.'; }
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+</script>
+</body>
+</html>
