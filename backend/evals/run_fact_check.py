@@ -23,7 +23,12 @@ from pathlib import Path
 from typing import Any
 
 from app.ai.client import AnthropicAIClient
-from app.ai.embeddings import EmbeddingClient, VoyageEmbeddingClient
+from app.ai.embeddings import (
+    EmbeddingClient,
+    EmbeddingResult,
+    InputType,
+    VoyageEmbeddingClient,
+)
 from app.ai.prompts import story_bullets, story_disagreements
 from app.ai.schemas import StoryBullet
 from app.ai.sinks import InMemoryLogSink
@@ -71,6 +76,20 @@ class InMemoryStories:
     def nearest(self, vector: list[float], limit: int) -> list[tuple[Story, float]]:
         ranked = [(story, _cosine_distance(vector, story.embedding)) for story in self._stories]
         return sorted(ranked, key=lambda pair: (pair[1], pair[0].id))[:limit]
+
+
+class EmbeddedPostings:
+    """The `EmbeddingClient` that retrieval calls, answering from one request made up front."""
+
+    def __init__(self, postings: Sequence[Posting], result: EmbeddingResult) -> None:
+        self._results = {
+            posting.text: EmbeddingResult([vector], result.model, result.ai_call_id)
+            for posting, vector in zip(postings, result.vectors, strict=True)
+        }
+
+    def embed(self, texts: list[str], *, input_type: InputType) -> EmbeddingResult:
+        [text] = texts
+        return self._results[text]
 
 
 def _cosine_distance(a: Sequence[float], b: Sequence[float]) -> float:
@@ -243,12 +262,13 @@ def main(
 
     try:
         embedded = embedder.embed([_story_text(s) for s in stories], input_type="document")
+        queries = embedder.embed([p.text for p in postings], input_type="query")
     except AIError as exc:
-        print(f"Cannot embed the sample stories: {type(exc).__name__}: {exc}")
+        print(f"Cannot embed the stories and postings: {type(exc).__name__}: {exc}")
         return 1
     for story, vector in zip(stories, embedded.vectors, strict=True):
         story.embedding = vector
-    retriever = VectorStoryRetriever(InMemoryStories(stories), embedder)
+    retriever = VectorStoryRetriever(InMemoryStories(stories), EmbeddedPostings(postings, queries))
     resume = number_resume(RESUME)
 
     results = []
@@ -261,8 +281,7 @@ def main(
     passed = sum(result["passed"] for result in results)
     print(f"\n{passed} of {len(results)} passed")
 
-    # Only a failed query embedding leaves no model call to read the name from.
-    model = next((r.model for r in sink.records if r.feature != AIFeature.EMBEDDING), "unknown")
+    model = next(r.model for r in sink.records if r.feature != AIFeature.EMBEDDING)
     results_dir.mkdir(parents=True, exist_ok=True)
     path = results_dir / f"fact_check_{story_bullets.VERSION}_{model}.json"
     data = {

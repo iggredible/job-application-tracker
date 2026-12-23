@@ -63,8 +63,12 @@ def test_every_posting_passing_exits_0_and_writes_the_results(jds: Path, capsys)
     data = saved(results)
     assert (data["passed"], data["total"]) == (2, 2)
     assert data["postings"][0]["bullets"][0]["source_ids"] == ["R1"]
-    # The stories are embedded once, then each posting.
-    assert [kind for _, kind in made["embedder"].calls] == ["document", "query", "query"]
+    # One request for the stories and one for all the postings: Voyage allows 3 a minute on an
+    # account with no payment method.
+    assert [(len(texts), kind) for texts, kind in made["embedder"].calls] == [
+        (6, "document"),
+        (2, "query"),
+    ]
 
 
 def test_a_failing_bullet_prints_the_reason_and_exits_1(jds: Path, capsys) -> None:
@@ -137,7 +141,7 @@ def test_a_failed_story_embedding_exits_1_without_a_results_file(jds: Path, caps
     code, _, results = main(jds, [], embed_error=AIRefusalError)
 
     assert code == 1
-    assert "Cannot embed the sample stories" in capsys.readouterr().out
+    assert "Cannot embed the stories and postings" in capsys.readouterr().out
     assert not results.exists()
 
 
