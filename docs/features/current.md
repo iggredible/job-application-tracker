@@ -4,7 +4,7 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no numbered spec). Built and tested; the browser check of the Insights labels is outstanding.
+In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no numbered spec). Built, tested and the Insights labels checked in the browser (2026-12-23).
 
 ## Goals
 
