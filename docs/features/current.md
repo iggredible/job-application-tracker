@@ -37,7 +37,8 @@ A fix outside the feature specs, on `fix/tailor-no-missing-skills`. v1 drafts en
 - The app now runs `tailor_resume` v3: v1 plus one rule. The eval also fails a draft that says what the candidate lacks.
 - `make eval`: v3 3 of 4, v1 3 of 4; `frontend-react` drops coverage on both. The fixtures did not reproduce the sentence.
 - Replay of the failing case, 3 runs each: v1 wrote the sentence 3 times, v3 none.
-- Open: v3 writes "(Contract via TEKsystems)" into one job title, which the guardrail flags. Both versions drop some skills and the "Earlier" line.
+- v3 wrote "(Contract via TEKsystems)" into one job title, which the guardrail flagged. The app now runs v4, which keeps a title as one unbroken piece of the base resume and gives such a note as a bullet. `make eval`: 3 of 4, same failure as before. Replay, 3 runs: no flags, note kept.
+- Open: drafts drop some skills and the "Earlier" line.
 - Approved drafts from v1 that hold the sentence (resume 49 in the dev database) can still be retrieved as examples.
 
 ## History

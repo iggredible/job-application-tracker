@@ -13,7 +13,7 @@ from app.ai.prompts import (
     posting_analysis_v2,
     story_bullets,
     story_disagreements,
-    tailor_resume_v3,
+    tailor_resume_v4,
 )
 from app.ai.schemas import (
     Disagreements,
@@ -75,7 +75,7 @@ def tailor(
     keywords: list[str],
     application_id: int | None,
     examples: Sequence[RetrievedExample] = (),
-    prompt: PromptModule = tailor_resume_v3,
+    prompt: PromptModule = tailor_resume_v4,
 ) -> AIResult[TailoredResume]:
     """Write a tailored resume from the base resume, the posting and the keywords of its analysis.
 

@@ -1,7 +1,7 @@
 """Run the prompt eval against the real model.
 
     make eval                      (or: cd backend && uv run python -m evals.run)
-    make eval ARGS=--prompts=v1    (measure an older tailoring prompt; the default is v3)
+    make eval ARGS=--prompts=v1    (measure an older tailoring prompt; the default is v4)
     make eval ARGS=--analysis=v2   (measure the v2 analysis prompt, the one paste intake runs)
 
 Run it by hand when a prompt or the model changes. It costs money and the model's output varies
@@ -29,6 +29,7 @@ from app.ai.prompts import (
     tailor_resume,
     tailor_resume_v2,
     tailor_resume_v3,
+    tailor_resume_v4,
 )
 from app.ai.sinks import InMemoryLogSink
 from app.ai.types import AIClient, AIConfigurationError, AIError, LogSink
@@ -41,12 +42,13 @@ from evals.scoring import score_error, score_fixture
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
-# The tailoring prompt to measure, by name. v3 is what the app runs, so it is the default. The
+# The tailoring prompt to measure, by name. v4 is what the app runs, so it is the default. The
 # analysis prompt is picked on its own, so a difference between runs has one cause.
 TAILOR_PROMPTS: dict[str, PromptModule] = {
     "v1": tailor_resume,
     "v2": tailor_resume_v2,
     "v3": tailor_resume_v3,
+    "v4": tailor_resume_v4,
 }
 # v1 runs behind the Analyze button and v2 behind paste intake.
 ANALYSIS_PROMPTS: dict[str, PromptModule] = {"v1": posting_analysis, "v2": posting_analysis_v2}
@@ -69,7 +71,7 @@ def run_fixture(
     client: AIClient,
     sink: InMemoryLogSink,
     fixture: Fixture,
-    tailor_prompt: PromptModule = tailor_resume_v3,
+    tailor_prompt: PromptModule = tailor_resume_v4,
     analysis_prompt: PromptModule = posting_analysis,
 ) -> FixtureRun:
     first_record = len(sink.records)
@@ -111,7 +113,7 @@ def main(
     fixtures_dir: Path = FIXTURES_DIR,
     results_dir: Path = RESULTS_DIR,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
-    prompts: str = "v3",
+    prompts: str = "v4",
     analysis: str = "v1",
 ) -> int:
     tailor_prompt = TAILOR_PROMPTS.get(prompts)
@@ -156,8 +158,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="evals.run", description="Run the prompt eval.")
     parser.add_argument(
         "--prompts",
-        default="v3",
-        help="tailoring prompt version to measure: v3 (what the app runs, the default), v1 or v2",
+        default="v4",
+        help="tailoring prompt to measure: v4 (what the app runs, the default), v1, v2 or v3",
     )
     parser.add_argument(
         "--analysis",
