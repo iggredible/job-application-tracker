@@ -41,6 +41,16 @@ A fix outside the feature specs, on `fix/tailor-no-missing-skills`. v1 drafts en
 - Open: drafts drop some skills and the "Earlier" line.
 - Approved drafts from v1 that hold the sentence (resume 49 in the dev database) can still be retrieved as examples.
 
+## Keyword wording (tailor_resume v5)
+
+A fix outside the feature specs, on `fix/tailor-keep-keyword-wording`. The eval's `frontend-react` lost coverage because drafts turned "accessibility" into "accessible", which whole-word matching does not count.
+
+- The app now runs `tailor_resume` v5: v4 plus one rule to keep the base resume's keyword wording.
+- `frontend-react` passed 11 of 18 runs on v5 and 0 of 5 on v4. It is better, not fixed.
+- No unsupported-skill flags in 13 full runs on v5. The other three fixtures passed.
+- Rejected wording: "every keyword must appear" passed 10 of 10 but added skills the resume lacks in 2 drafts. Adding "never a reason to add a skill" to it dropped `frontend-react` to 1 of 10.
+- Open: a deterministic check that lists keywords a draft lost would catch the remaining cases.
+
 ## History
 
 

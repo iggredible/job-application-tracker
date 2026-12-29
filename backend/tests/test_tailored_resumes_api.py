@@ -130,7 +130,7 @@ def test_post_makes_one_ai_call_and_saves_a_draft(
     body = response.json()
     assert body["application_id"] == application_id
     assert body["status"] == "draft"
-    assert body["prompt_version"] == "v4"
+    assert body["prompt_version"] == "v5"
     assert body["created_at"]
     assert body["content_markdown"] == render_tailored_markdown(BASE, TAILORED)
     assert len(ready.calls) == 1
@@ -163,7 +163,7 @@ def test_post_saves_the_json_both_markdowns_the_status_and_the_ai_call_id(
     assert resume.status == "draft"
     assert (call.application_id, call.prompt_version, call.schema_valid) == (
         application_id,
-        "v4",
+        "v5",
         True,
     )
 
@@ -406,7 +406,7 @@ def test_get_lists_the_drafts_newest_first_with_status_prompt_version_and_date(
     derived = {"outcome", "displayed"}
     stable = [{k: v for k, v in r.items() if k not in derived} for r in response.json()]
     assert stable == [{k: v for k, v in r.items() if k not in derived} for r in (second, first)]
-    assert [(r["status"], r["prompt_version"]) for r in response.json()] == [("draft", "v4")] * 2
+    assert [(r["status"], r["prompt_version"]) for r in response.json()] == [("draft", "v5")] * 2
     assert response.json()[0]["created_at"] > response.json()[1]["created_at"]
 
 
@@ -601,7 +601,7 @@ def test_post_puts_a_past_approved_resume_in_the_examples_section(
     assert "style and emphasis only" in examples
     assert "Example 1 (posting keywords: ruby on rails, postgresql)" in examples
     assert PAST_MARKDOWN in examples
-    assert ready.calls[0]["prompt"].version == "v4"
+    assert ready.calls[0]["prompt"].version == "v5"
 
 
 def test_post_logs_the_example_resume_ids_on_the_call(
