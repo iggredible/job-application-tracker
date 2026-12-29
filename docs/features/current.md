@@ -30,6 +30,16 @@ In progress: 19 Paste Intake (`docs/features/19-paste-intake-spec.md`). Built an
 - To do by hand, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
 - Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
 
+## Tailoring prompt v3 (2026-12-29)
+
+A fix outside the feature specs, on `fix/tailor-no-missing-skills`. v1 drafts ended the summary with "Does not list direct experience with ...".
+
+- The app now runs `tailor_resume` v3: v1 plus one rule. The eval also fails a draft that says what the candidate lacks.
+- `make eval`: v3 3 of 4, v1 3 of 4; `frontend-react` drops coverage on both. The fixtures did not reproduce the sentence.
+- Replay of the failing case, 3 runs each: v1 wrote the sentence 3 times, v3 none.
+- Open: v3 writes "(Contract via TEKsystems)" into one job title, which the guardrail flags. Both versions drop some skills and the "Earlier" line.
+- Approved drafts from v1 that hold the sentence (resume 49 in the dev database) can still be retrieved as examples.
+
 ## History
 
 

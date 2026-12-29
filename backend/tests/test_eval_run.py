@@ -321,7 +321,7 @@ def test_all_fixtures_passing_exits_0_and_writes_the_results_file(tmp_path: Path
     code, _ = run_eval(tmp_path, [tailored(), tailored()])
 
     assert code == 0
-    written = tmp_path / "results" / "posting_analysis-v1_tailor_resume-v1_fake-model.json"
+    written = tmp_path / "results" / "posting_analysis-v1_tailor_resume-v3_fake-model.json"
     data = json.loads(written.read_text())
     assert (data["passed"], data["total"]) == (2, 2)
     assert [f["name"] for f in data["fixtures"]] == ["a", "b"]
@@ -330,7 +330,7 @@ def test_all_fixtures_passing_exits_0_and_writes_the_results_file(tmp_path: Path
 def test_the_default_run_uses_prompt_v1_for_both_calls(tmp_path: Path) -> None:
     _, client = run_eval(tmp_path, [tailored(), tailored()])
 
-    assert client.tailor_versions == ["v1", "v1"]
+    assert client.tailor_versions == ["v3", "v3"]
 
 
 def test_prompts_v2_tailors_with_v2_and_keeps_the_analysis_at_v1(tmp_path: Path) -> None:
@@ -349,7 +349,7 @@ def test_analysis_v2_reads_the_posting_with_the_paste_intake_prompt(tmp_path: Pa
 
     assert code == 0
     [path] = (tmp_path / "results").iterdir()
-    assert path.name.startswith("posting_analysis-v2_tailor_resume-v1_")
+    assert path.name.startswith("posting_analysis-v2_tailor_resume-v3_")
 
 
 def test_an_unknown_analysis_version_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
@@ -375,7 +375,7 @@ def test_an_unknown_prompts_value_exits_2_and_calls_nothing(
 
 
 def test_the_command_line_takes_prompts_and_defaults_to_v1() -> None:
-    assert run.parse_args([]).prompts == "v1"
+    assert run.parse_args([]).prompts == "v3"
     assert run.parse_args(["--prompts", "v2"]).prompts == "v2"
 
 
@@ -500,3 +500,41 @@ def test_the_key_never_appears_in_the_output_or_the_results(
         p.read_text() for p in (tmp_path / "results").glob("*.json")
     )
     assert "sk-ant" not in everything
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Does not list direct experience with Kafka or Rust.",
+        "No hands-on experience with Kafka.",
+        "Has not worked with Rust.",
+        "Brings Python, though lacking production experience in Go.",
+    ],
+)
+def test_a_draft_that_says_what_the_candidate_lacks_fails(sentence: str) -> None:
+    draft = tailored().model_copy(update={"summary": f"Backend engineer. {sentence}"})
+
+    score = score_fixture(
+        "x", base_resume=BASE, keywords=KEYWORDS, tailored=draft, forbidden_skills=[]
+    )
+
+    assert not score.passed
+    assert any(failure.startswith("says what is missing") for failure in score.failures)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Shipped releases with no downtime.",
+        "Built a tool that does not require a restart.",
+        "Cut onboarding to no more than 1 hour.",
+    ],
+)
+def test_an_ordinary_negative_is_not_a_missing_skill(sentence: str) -> None:
+    draft = tailored().model_copy(update={"summary": sentence})
+
+    score = score_fixture(
+        "x", base_resume=BASE, keywords=KEYWORDS, tailored=draft, forbidden_skills=[]
+    )
+
+    assert not any(failure.startswith("says what is missing") for failure in score.failures)
