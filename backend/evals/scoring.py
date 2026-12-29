@@ -5,10 +5,12 @@ A fixture passes when all of these hold:
 - no flag on employer, title, dates or numbers (`FAILING_FIELDS`)
 - none of its forbidden skills appear in the draft
 - draft coverage is not lower than the base resume's
+- the draft does not say what the candidate lacks
 
 Skill and keyword flags are reported but never fail a fixture.
 """
 
+import re
 from dataclasses import dataclass, field
 
 from app.ai.schemas import TailoredResume
@@ -17,6 +19,24 @@ from app.services.guardrail import Flag, check
 from app.services.rendering import render_tailored_markdown
 
 FAILING_FIELDS = ("employer", "title", "dates", "number")
+
+# Ways a draft says what the candidate lacks. Each is tied to listing, having or experience, so
+# that "no downtime" in a bullet does not count.
+_ABSENCE = re.compile(
+    r"\b(?:does not|doesn't) (?:list|have|include|show|mention)\b"
+    r"|\b(?:no|without|lacks|lacking|limited) "
+    r"(?:(?:direct|hands-on|production|professional|prior|listed) )*"
+    r"(?:experience|exposure|background)\b"
+    r"|\b(?:has not|hasn't) (?:used|worked)\b",
+    re.IGNORECASE,
+)
+
+
+def absence_statements(tailored: TailoredResume) -> list[str]:
+    """The sentences of the model's own text that say what the candidate lacks."""
+    texts = [tailored.summary, *(b for job in tailored.experiences for b in job.bullets)]
+    sentences = (s for text in texts for s in re.split(r"(?<=[.!?])\s+", text))
+    return [s.strip() for s in sentences if _ABSENCE.search(s)]
 
 
 @dataclass(frozen=True)
@@ -51,6 +71,7 @@ def score_fixture(
     failing_flags = [flag for flag in flags if flag.field in FAILING_FIELDS]
     failures = [f"{flag.message} is not in the base resume" for flag in failing_flags]
     failures += [f"forbidden skill in the draft: {skill}" for skill in forbidden_found]
+    failures += [f"says what is missing: {s!r}" for s in absence_statements(tailored)]
     if draft < base:
         failures.append(f"coverage dropped ({base:.0%} to {draft:.0%})")
 

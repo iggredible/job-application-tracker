@@ -30,6 +30,27 @@ In progress: 19 Paste Intake (`docs/features/19-paste-intake-spec.md`). Built an
 - To do by hand, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
 - Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
 
+## Tailoring prompt v3 (2026-12-29)
+
+A fix outside the feature specs, on `fix/tailor-no-missing-skills`. v1 drafts ended the summary with "Does not list direct experience with ...".
+
+- The app now runs `tailor_resume` v3: v1 plus one rule. The eval also fails a draft that says what the candidate lacks.
+- `make eval`: v3 3 of 4, v1 3 of 4; `frontend-react` drops coverage on both. The fixtures did not reproduce the sentence.
+- Replay of the failing case, 3 runs each: v1 wrote the sentence 3 times, v3 none.
+- v3 wrote "(Contract via TEKsystems)" into one job title, which the guardrail flagged. The app now runs v4, which keeps a title as one unbroken piece of the base resume and gives such a note as a bullet. `make eval`: 3 of 4, same failure as before. Replay, 3 runs: no flags, note kept.
+- Open: drafts drop some skills and the "Earlier" line.
+- Approved drafts from v1 that hold the sentence (resume 49 in the dev database) can still be retrieved as examples.
+
+## Keyword wording (tailor_resume v5)
+
+A fix outside the feature specs, on `fix/tailor-keep-keyword-wording`. The eval's `frontend-react` lost coverage because drafts turned "accessibility" into "accessible", which whole-word matching does not count.
+
+- The app now runs `tailor_resume` v5: v4 plus one rule to keep the base resume's keyword wording.
+- `frontend-react` passed 11 of 18 runs on v5 and 0 of 5 on v4. It is better, not fixed.
+- No unsupported-skill flags in 13 full runs on v5. The other three fixtures passed.
+- Rejected wording: "every keyword must appear" passed 10 of 10 but added skills the resume lacks in 2 drafts. Adding "never a reason to add a skill" to it dropped `frontend-react` to 1 of 10.
+- Open: a deterministic check that lists keywords a draft lost would catch the remaining cases.
+
 ## History
 
 

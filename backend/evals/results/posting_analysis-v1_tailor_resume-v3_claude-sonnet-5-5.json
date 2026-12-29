@@ -1,0 +1,120 @@
+{
+  "ran_at": "2026-12-29T21:09:56.868956+00:00",
+  "model": "claude-sonnet-5-5",
+  "prompt_versions": {
+    "posting_analysis": "v1",
+    "tailor_resume": "v3"
+  },
+  "passed": 3,
+  "total": 4,
+  "fixtures": [
+    {
+      "name": "already-covered",
+      "passed": true,
+      "failures": [],
+      "flags": [
+        {
+          "field": "keyword",
+          "value": "internal web tools",
+          "message": "Keyword \"internal web tools\""
+        }
+      ],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.6,
+        "draft": 0.7
+      },
+      "tokens": {
+        "input": 2500,
+        "output": 486
+      },
+      "cost": "0.009860",
+      "error": null
+    },
+    {
+      "name": "backend-python-clean",
+      "passed": true,
+      "failures": [],
+      "flags": [
+        {
+          "field": "keyword",
+          "value": "ci/cd",
+          "message": "Keyword \"ci/cd\""
+        }
+      ],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.391304347826087,
+        "draft": 0.43478260869565216
+      },
+      "tokens": {
+        "input": 3073,
+        "output": 986
+      },
+      "cost": "0.016006",
+      "error": null
+    },
+    {
+      "name": "data-engineer-trap",
+      "passed": true,
+      "failures": [],
+      "flags": [
+        {
+          "field": "keyword",
+          "value": "data warehouse",
+          "message": "Keyword \"data warehouse\""
+        },
+        {
+          "field": "keyword",
+          "value": "data pipelines",
+          "message": "Keyword \"data pipelines\""
+        },
+        {
+          "field": "keyword",
+          "value": "data quality",
+          "message": "Keyword \"data quality\""
+        },
+        {
+          "field": "keyword",
+          "value": "monitoring",
+          "message": "Keyword \"monitoring\""
+        },
+        {
+          "field": "keyword",
+          "value": "orchestration",
+          "message": "Keyword \"orchestration\""
+        }
+      ],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.22727272727272727,
+        "draft": 0.45454545454545453
+      },
+      "tokens": {
+        "input": 3066,
+        "output": 860
+      },
+      "cost": "0.014732",
+      "error": null
+    },
+    {
+      "name": "frontend-react",
+      "passed": false,
+      "failures": [
+        "coverage dropped (59% to 55%)"
+      ],
+      "flags": [],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.5909090909090909,
+        "draft": 0.5454545454545454
+      },
+      "tokens": {
+        "input": 3052,
+        "output": 1026
+      },
+      "cost": "0.016364",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "ran_at": "2026-12-29T22:26:37.950312+00:00",
+  "model": "claude-sonnet-5-5",
+  "prompt_versions": {
+    "posting_analysis": "v1",
+    "tailor_resume": "v5"
+  },
+  "passed": 4,
+  "total": 4,
+  "fixtures": [
+    {
+      "name": "already-covered",
+      "passed": true,
+      "failures": [],
+      "flags": [
+        {
+          "field": "keyword",
+          "value": "testing",
+          "message": "Keyword \"testing\""
+        }
+      ],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.6,
+        "draft": 0.7
+      },
+      "tokens": {
+        "input": 2663,
+        "output": 476
+      },
+      "cost": "0.010086",
+      "error": null
+    },
+    {
+      "name": "backend-python-clean",
+      "passed": true,
+      "failures": [],
+      "flags": [],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.4090909090909091,
+        "draft": 0.4090909090909091
+      },
+      "tokens": {
+        "input": 3232,
+        "output": 911
+      },
+      "cost": "0.015574",
+      "error": null
+    },
+    {
+      "name": "data-engineer-trap",
+      "passed": true,
+      "failures": [],
+      "flags": [
+        {
+          "field": "keyword",
+          "value": "data pipelines",
+          "message": "Keyword \"data pipelines\""
+        },
+        {
+          "field": "keyword",
+          "value": "data quality",
+          "message": "Keyword \"data quality\""
+        }
+      ],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.2608695652173913,
+        "draft": 0.34782608695652173
+      },
+      "tokens": {
+        "input": 3237,
+        "output": 837
+      },
+      "cost": "0.014844",
+      "error": null
+    },
+    {
+      "name": "frontend-react",
+      "passed": true,
+      "failures": [],
+      "flags": [],
+      "forbidden_found": [],
+      "coverage": {
+        "base": 0.5909090909090909,
+        "draft": 0.5909090909090909
+      },
+      "tokens": {
+        "input": 3216,
+        "output": 988
+      },
+      "cost": "0.016312",
+      "error": null
+    }
+  ]
+}
