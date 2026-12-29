@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { analysisKey } from '@/hooks/useAnalysis'
 import { coverageKey, resumeCoverageKey } from '@/hooks/useCoverage'
 import { refreshSteps } from '@/hooks/useSubmission'
-import { api, ApiError } from '@/lib/api'
+import { api, apiDownload, ApiError } from '@/lib/api'
 import type { SavedResume, TailoredResume } from '@/lib/tailoredResumes'
 
 // Under the application's detail key, so anything that refreshes the application refreshes this.
@@ -98,5 +98,23 @@ export function useReviewResume(applicationId: number) {
     // Returned, so the buttons stay disabled until the section shows what the API now says.
     onSuccess: () => refresh(),
     onError: () => refresh(),
+  })
+}
+
+/** Makes the PDF of a resume's saved text and hands it to the browser as a download. Gives back
+ * the page count, or null when the API could not count the pages. */
+export function useDownloadPdf(resumeId: number) {
+  return useMutation({
+    mutationFn: async () => {
+      const { blob, fileName, headers } = await apiDownload(`/resumes/${resumeId}/pdf`)
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = fileName
+      link.click()
+      // Safari may still be reading the file right after the click.
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+      const pages = headers.get('X-Page-Count')
+      return pages === null ? null : Number(pages)
+    },
   })
 }

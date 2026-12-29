@@ -4,30 +4,29 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-In progress: 19 Paste Intake (`docs/features/19-paste-intake-spec.md`). Built and tested. The evals against the real model have not been run.
+In progress: 20 Resume PDF (`docs/features/20-resume-pdf-spec.md`). Built and tested on Linux, not yet tried on macOS. 19 Paste Intake is merged; its evals against the real model are still listed under Notes.
 
 ## Goals
 
 <!-- What the spec requires, as bullets. -->
 
-- Paste a messy job page, click once, and get a tailored draft to review.
-- One approval covers the resume and the analysis behind it.
-- `make eval-intake` checks the page reading on three made-up pages.
+- Download a draft or approved tailored resume as a PDF, in the look of the user's own script.
+- Show the page count beside the button.
 
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
 
-- The model returns line numbers and code copies the lines, so the posting is never reworded and the call stays short.
-- A company or role that is not on the page is treated as missing, so an invented one is never saved.
-- A newest analysis that was rejected blocks tailoring, even when an older draft exists.
-- The intake eval is its own command, so `make eval` results stay comparable with earlier ones.
+- A draft can be downloaded, because an approved resume cannot be edited and its length has to be checked before. Its file name ends in `_DRAFT`.
+- HTML in the resume is printed as text and the page loads nothing. A script tag in a resume made Chrome hang.
+- The title and file name come from the resume's first heading, not a fixed name.
 
 ## Notes
 
 <!-- Constraints, references and anything the next session needs. -->
 
-- To do by hand, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
+- To do by hand: download one PDF on macOS and compare it with the script's own output.
+- Still to do from feature 19, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
 - Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
 
 ## Tailoring prompt v3 (2026-12-29)
@@ -75,3 +74,4 @@ A fix outside the feature specs, on `fix/tailor-keep-keyword-wording`. The eval'
 - 09a Guardrail Markdown Fix (2026-11-20): `_normalize()` removes `**` before the guardrail compares text, so a partly bold employer, title or skill in the base resume is found; stored flags do not change.
 - 18.1 pgvector Setup (2026-12-04): pgvector and voyageai dependencies, migration 0011 enabling the `vector` extension, the `pgvector/pgvector:pg16` CI image, Voyage settings, a `make setup` check for the extension, and tests for the extension and for `voyageai` imports only in `app/ai/`.
 - Storybank bullets (2026-12-23): `make bullets`, `make approve` and `make reject` write and decide resume bullets from the base resume and retrieved stories, and `make eval-facts` checks that each bullet traces to its sources (3 of 3 passed).
+- 19 Paste Intake (2026-12-29): `POST /applications/intake` turns a pasted job page into an application with a draft analysis, tailoring then starts by itself, and one approval covers the resume and the analysis behind it.

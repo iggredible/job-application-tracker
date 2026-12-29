@@ -22,6 +22,16 @@ class ResumeRepository:
     def get(self, resume_id: int) -> Resume | None:
         return self._session.get(Resume, resume_id)
 
+    def get_tailored(self, resume_id: int) -> Resume | None:
+        """A tailored resume, or None for an unknown id, the base resume or a snapshot of it."""
+        return self._session.scalar(
+            select(Resume).where(
+                Resume.id == resume_id,
+                Resume.application_id.is_not(None),
+                Resume.ai_call_id.is_not(None),
+            )
+        )
+
     def get_tailored_for_update(self, resume_id: int) -> Resume | None:
         """A tailored resume (made by an AI call for an application), locked until this
         transaction ends so an edit and a decision cannot both act on a stale status. The row

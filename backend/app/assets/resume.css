@@ -1,0 +1,41 @@
+/* No position, transform, opacity, filter or z-index anywhere:
+   those create separate paint layers and scramble the text order inside the PDF. */
+@page { size: letter; margin: 0; }
+:root { --u: 0.66667pt; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Open Sans", Arial, sans-serif;
+  font-size: calc(12.6 * var(--u));
+  line-height: calc(15.1 * var(--u));
+  color: #444;
+  padding: calc(33 * var(--u)) calc(13 * var(--u)) 0 calc(13 * var(--u));
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+h1, h2, h3 { color: #212121; margin: 0; }
+h1 { font-size: calc(28.35 * var(--u)); line-height: calc(40 * var(--u)); font-weight: 800;
+     margin: calc(14 * var(--u)) 0 calc(15 * var(--u)); }
+h2 { font-size: calc(18.9 * var(--u)); line-height: calc(21 * var(--u)); font-weight: 600;
+     margin: calc(13.2 * var(--u)) 0 calc(17 * var(--u)); }
+h3 { font-size: calc(15.75 * var(--u)); line-height: calc(18 * var(--u)); font-weight: 600;
+     margin: calc(12 * var(--u)) 0 calc(16 * var(--u)); }
+p  { margin: 0 0 calc(12.6 * var(--u)); }
+strong { font-weight: 600; }
+a { color: #1a73e8; font-weight: 600; text-decoration: underline; }
+h1 + p { margin-bottom: calc(14 * var(--u)); }
+h1 + p + p { font-size: calc(13.5 * var(--u)); }
+hr { border: 0; border-top: calc(3.5 * var(--u)) solid #e1e4e8; margin: calc(5.5 * var(--u)) 0 0; }
+ul { list-style: none; margin: 0 0 calc(12.6 * var(--u)); padding: 0 0 0 calc(14 * var(--u)); }
+li { margin: 0; }
+li::before {
+  content: "\2022";
+  display: inline-block;
+  width: calc(14 * var(--u));
+  margin-left: calc(-14 * var(--u));
+  color: #1a73e8;
+  font-family: "Inter", "Open Sans", sans-serif;
+  font-weight: 700;
+  font-size: calc(14 * var(--u));
+  line-height: 1;
+}
+.nb { white-space: nowrap; }
