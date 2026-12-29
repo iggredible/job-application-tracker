@@ -43,7 +43,7 @@ Click **Tailor resume**. When the draft arrives you see:
 - a yellow box listing what the draft contains that the base resume does not. In the checked run it was one thing, Keyword "monitoring". This is the deterministic guardrail: the model's output is compared with the base resume, and employers, titles, dates, numbers, skills and posting keywords that are not there are flagged. A flag never blocks approval and is never fixed for you.
 - the base resume (read-only) and the draft (editable) side by side, and the coverage line, here 47% to 53%.
 
-You can edit the draft and click **Save edits**; the flags and coverage are recalculated from the text, so removing a flagged word clears its flag. Click **Approve**. The draft becomes read-only and **Copy Markdown** appears.
+You can edit the draft and click **Save edits**; the flags and coverage are recalculated from the text, so removing a flagged word clears its flag. Click **Approve**. The draft becomes read-only and **Copy Markdown** appears. **Download PDF** works before and after approval and shows the page count.
 
 ## 6. Mark as applied
 

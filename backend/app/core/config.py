@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     anthropic_model: str = ""
     voyage_api_key: SecretStr = SecretStr("")
     embedding_model: str = ""
+    # Which Chrome prints the resume PDF. Empty finds the installed one.
+    chrome_path: str = ""
 
 
 @lru_cache

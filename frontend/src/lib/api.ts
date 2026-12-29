@@ -28,6 +28,27 @@ function messageFrom(body: unknown, fallback: string): string {
   return fallback
 }
 
+export interface Download {
+  blob: Blob
+  fileName: string
+  headers: Headers
+}
+
+/** Gets a file. The API names it; an error has the same shape as for any other request. */
+export async function apiDownload(path: string): Promise<Download> {
+  const response = await fetch(`/api${path}`)
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null)
+    throw new ApiError(response.status, messageFrom(body, `Request failed (${response.status})`))
+  }
+  const named = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)
+  return {
+    blob: await response.blob(),
+    fileName: named?.[1] ?? 'download',
+    headers: response.headers,
+  }
+}
+
 export async function api<T>(path: string, init?: { method: string; body: unknown }): Promise<T> {
   const response = await fetch(
     `/api${path}`,

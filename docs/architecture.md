@@ -53,6 +53,7 @@ Request flow: `api/ -> services/ -> repositories/ -> models/`.
 | Retrieve past examples | Deterministic | `services/retrieval.py` |
 | Write a tailored resume | Non-deterministic (LLM) | `services/tailoring.py` via `ai/` |
 | Render structured output to Markdown | Deterministic | `services/rendering.py` |
+| Print a resume as a PDF | Deterministic | `services/resume_pdf.py` |
 | Guardrail check | Deterministic | `services/guardrail.py` |
 | Approve or reject | Human | `services/review.py` records the decision; `services/resume_review.py` applies it to a tailored resume |
 | Edit a draft, outcome, edit ratio, which resume is displayed | Deterministic | `services/resume_review.py` |
@@ -73,6 +74,14 @@ Each LLM step is split in two. A pure function in `services/generation.py` (`ana
 - The frontend then opens the detail page with `startTailoring` in the router state. The Tailored resume section clears the state and starts one tailoring, if the application has none.
 
 **One approval.** `analysis_for_tailoring()` in `services/analysis.py` picks the analysis: the latest approved, else the newest when it is a draft. `TailoredReviewService.approve()` also approves the draft analysis the resume was written from, in the same transaction, when none is approved. An analysis made after the resume, or one the user rejected, is left alone.
+
+## Resume PDF
+
+`GET /resumes/{id}/pdf` prints a draft or approved tailored resume on each request; nothing is stored. `services/resume_pdf.py` turns the Markdown into one HTML page with `app/assets/resume.css`, and `ChromePrinter` prints it with headless Chrome in its own process group, with a temporary profile and 20 seconds. The API gets it through `get_pdf_printer`, so tests use a stand-in.
+
+- The resume text can come from a model that read a stranger's web page, so HTML in it is printed as text, and a content policy stops the page from loading anything.
+- The stylesheet avoids anything that makes a separate paint layer, because that scrambles the text order in the PDF, which applicant tracking systems read.
+- A failure is a 503 whose message the page shows. The page count goes in `X-Page-Count`.
 
 ## Keyword coverage
 

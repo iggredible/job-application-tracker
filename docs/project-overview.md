@@ -514,7 +514,7 @@ These need no extra approval. Ask before adding anything else.
 
 | Area | Packages |
 | --- | --- |
-| Backend runtime | fastapi, uvicorn, sqlalchemy (sync), alembic, psycopg 3, pydantic, pydantic-settings, anthropic, pgvector and voyageai (both from feature 18, the evidence store) |
+| Backend runtime | fastapi, uvicorn, sqlalchemy (sync), alembic, psycopg 3, pydantic, pydantic-settings, anthropic, pgvector and voyageai (both from feature 18, the evidence store), markdown (feature 20, the resume PDF) |
 | Backend dev | pytest, httpx (FastAPI test client), ruff, honcho |
 | Frontend runtime | react, react-dom, react-router, @tanstack/react-query, tailwindcss, shadcn/ui and its dependencies (Radix UI, class-variance-authority, clsx, tailwind-merge or `cn` (shadcn's drop-in replacement for both), lucide-react, sonner for toasts), the `shadcn` CLI package, @fontsource-variable/geist (shadcn's default font), @tailwindcss/vite (Tailwind's Vite plugin), recharts via the shadcn chart component |
 | Frontend dev | vite, @vitejs/plugin-react, typescript, vitest, jsdom, @testing-library/react and its peer @testing-library/dom, eslint with @eslint/js and its TypeScript and React plugins, @types/* for the packages above |
@@ -750,7 +750,7 @@ Wait for approval of each plan before writing code.
 - Payments
 - Docker and deployment
 - External observability stacks (Prometheus, Grafana, Datadog)
-- Resume export, interview prep. (Vector search is no longer out of scope: feature 18 adds it for the evidence store. Using evidence in tailoring, citations and an LLM judge remain out of scope for feature 18.)
+- Resume export other than PDF (feature 20) and Markdown, interview prep. (Vector search is no longer out of scope: feature 18 adds it for the evidence store. Using evidence in tailoring, citations and an LLM judge remain out of scope for feature 18.)
 - Deleting applications, and undoing a terminal stage. A mistake is corrected by a note.
 - Re-running an analysis automatically when the posting text is edited. Editing the posting does not invalidate an analysis; run it again by hand.
 

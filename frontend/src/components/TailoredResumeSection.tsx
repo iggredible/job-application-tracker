@@ -13,6 +13,7 @@ import { useAnalysis } from '@/hooks/useAnalysis'
 import { useResumeCoverage } from '@/hooks/useCoverage'
 import { useResume } from '@/hooks/useResume'
 import {
+  useDownloadPdf,
   useReviewResume,
   useSaveEdits,
   useTailoredResumes,
@@ -126,7 +127,16 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
             {latest.status.charAt(0).toUpperCase() + latest.status.slice(1)}
           </Badge>
           <span className="text-sm text-muted-foreground">{describe(latest)}</span>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex items-center gap-2">
+            {latest.status !== 'rejected' && (
+              // The key drops the page count once the text it was counted for has changed.
+              <DownloadPdf
+                key={`${latest.id}:${latest.content_markdown}`}
+                resumeId={latest.id}
+                busy={busy}
+                unsaved={unsaved}
+              />
+            )}
             {latest.status === 'approved' && (
               <Button variant="outline" onClick={() => copy(latest.content_markdown)} disabled={busy}>
                 Copy Markdown
@@ -176,6 +186,51 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
         </CardContent>
       </Card>
     </section>
+  )
+}
+
+/** Downloads the saved text as a PDF, then says how many pages it has. */
+function DownloadPdf({
+  resumeId,
+  busy,
+  unsaved,
+}: {
+  resumeId: number
+  busy: boolean
+  unsaved: boolean
+}) {
+  const download = useDownloadPdf(resumeId)
+  const pages = download.data
+  return (
+    <>
+      {pages != null && !unsaved && (
+        <span
+          role="status"
+          className={pages > 1 ? 'text-sm font-medium text-amber-700' : 'text-sm text-muted-foreground'}
+        >
+          {pages === 1 ? '1 page' : `${pages} pages, longer than one`}
+        </span>
+      )}
+      <Button
+        variant="outline"
+        onClick={() =>
+          download.mutate(undefined, {
+            onError: (error) => toast.error(error.message || 'Could not make the PDF. Try again.'),
+          })
+        }
+        disabled={busy || unsaved || download.isPending}
+        title={unsaved ? 'Save your edits first' : undefined}
+      >
+        {download.isPending ? (
+          <>
+            <Loader2 className="animate-spin" aria-hidden="true" />
+            Making PDF…
+          </>
+        ) : (
+          'Download PDF'
+        )}
+      </Button>
+    </>
   )
 }
 

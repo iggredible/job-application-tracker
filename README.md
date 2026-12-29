@@ -6,6 +6,7 @@ Tracks job applications through a hiring pipeline, analyzes postings, and tailor
 - **Paste.** Copy a whole job page, menus and all, and click once. The AI finds the company, the role and the posting, and a tailored draft starts by itself. One approval covers the draft and the analysis behind it.
 - **Analyze.** The AI reads a pasted job posting and returns requirements and keywords. Code measures how many keywords the base resume already covers.
 - **Tailor.** The AI rewrites the base resume for one posting. A deterministic guardrail flags any employer, title, date, number, skill or keyword that the base resume does not contain. The user edits the draft, then approves or rejects it.
+- **Download.** One click turns the resume into a PDF and says how many pages it has.
 - **Measure.** An Insights page shows the funnel, time in stage, response rates and how each prompt version performs, all calculated from the event logs.
 
 This is a single-user app with no authentication.
@@ -28,6 +29,7 @@ Some screenshots:
 - Node.js
 - PostgreSQL 16, running locally
 - [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL 16. Homebrew's `pgvector` currently ships only for PostgreSQL 18 and later, so `brew install pgvector` does not work with 16. Build it from source against your 16 install. In a checkout of the pgvector repository, run `make PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config` and then `make install PG_CONFIG=/opt/homebrew/opt/postgresql@16/bin/pg_config` (change the path to your `pg_config`). `make setup` stops with a message if the extension is missing. Creating it also needs a database role that may create extensions
+- Google Chrome and the Open Sans and Inter fonts, for the resume PDF only. Chrome is found by itself; set `CHROME_PATH` in `.env` to use another one. Without the fonts the PDF falls back to Arial or a similar font, and its length can change
 
 ## Commands
 
@@ -75,7 +77,6 @@ This is one run. The check cannot see invented skills, employers no source names
 Not built, from the [PRD](.claude/prds/one-day-rag-slice.html):
 
 - Storybanks for answering interview questions
-- One-page PDF output
 - Checks for AI-sounding wording or page length
 - Chrome extension
 - Hosted database
@@ -92,6 +93,6 @@ Not built, from the [PRD](.claude/prds/one-day-rag-slice.html):
 - Payments
 - Docker and deployment
 - External observability stacks (Prometheus, Grafana, Datadog)
-- Resume export
+- Resume export other than PDF and Markdown
 - Deleting applications, and undoing a terminal stage (a mistake is corrected with a note)
 - Re-running an analysis automatically when the posting text is edited
