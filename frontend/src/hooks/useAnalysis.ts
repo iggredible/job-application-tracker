@@ -6,7 +6,7 @@ import { api, ApiError } from '@/lib/api'
 import type { PostingAnalysis } from '@/lib/analysis'
 
 // Under the application's detail key, so anything that refreshes the application refreshes this.
-const analysisKey = (applicationId: number) => ['applications', applicationId, 'analysis'] as const
+export const analysisKey = (applicationId: number) => ['applications', applicationId, 'analysis'] as const
 
 /** The analysis to display, or null when there is none. The API decides which one. */
 export function useAnalysis(applicationId: number) {

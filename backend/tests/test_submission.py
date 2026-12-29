@@ -59,9 +59,22 @@ def test_step_1_is_current_for_a_new_application() -> None:
     assert steps()[StepKey.ANALYSIS] is CURRENT
 
 
-@pytest.mark.parametrize("analyses", [[R.DRAFT], [R.REJECTED], [R.DRAFT, R.REJECTED]])
-def test_step_1_is_current_until_an_analysis_is_approved(analyses: list[R]) -> None:
+@pytest.mark.parametrize("analyses", [[], [R.REJECTED], [R.REJECTED, R.DRAFT]])
+def test_step_1_is_current_without_a_usable_analysis(analyses: list[R]) -> None:
     assert steps(analyses=analyses)[StepKey.ANALYSIS] is CURRENT
+
+
+@pytest.mark.parametrize("analyses", [[R.DRAFT], [R.DRAFT, R.REJECTED]])
+def test_a_draft_analysis_does_not_hold_up_step_2(analyses: list[R]) -> None:
+    result = steps(analyses=analyses)
+
+    assert result == all_three(AVAILABLE, CURRENT, AVAILABLE)
+
+
+def test_step_1_is_skipped_when_a_resume_is_approved_over_a_rejected_analysis() -> None:
+    result = steps(analyses=[R.REJECTED], tailored=[R.APPROVED])
+
+    assert result == all_three(SKIPPED, DONE, CURRENT)
 
 
 @pytest.mark.parametrize(
@@ -84,8 +97,10 @@ def test_step_1_stays_done_after_the_application_left_saved() -> None:
 # --- step 2: tailored resume --------------------------------------------------------------------
 
 
-def test_step_2_is_locked_without_an_approved_analysis() -> None:
-    assert steps(analyses=[R.DRAFT])[StepKey.TAILORED] is LOCKED
+def test_step_2_is_locked_without_a_usable_analysis() -> None:
+    assert steps()[StepKey.TAILORED] is LOCKED
+    assert steps(analyses=[R.REJECTED])[StepKey.TAILORED] is LOCKED
+    assert steps(analyses=[R.REJECTED, R.DRAFT])[StepKey.TAILORED] is LOCKED
     assert steps(tailored=[R.APPROVED])[StepKey.TAILORED] is DONE  # done is checked before locked
 
 
@@ -168,8 +183,6 @@ def test_at_most_one_step_is_current_in_every_combination() -> None:
     for stage, analyses, tailored, base, submitted in product(
         Stage, statuses, statuses, [True, False], [True, False]
     ):
-        if tailored and R.APPROVED not in analyses:
-            continue  # unreachable: tailoring needs an approved analysis, which stays approved
         result = workflow_steps(
             stage=stage,
             analysis_statuses=analyses,
@@ -192,8 +205,8 @@ def test_every_step_has_a_line_of_text() -> None:
     )
 
     assert [step.text for step in result] == [
-        "Draft waiting for your review",
-        "Locked until the analysis is approved",
+        "Draft, approved together with the resume",
+        "Write a tailored draft",
         "Pick the resume you sent",
     ]
 

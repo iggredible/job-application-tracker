@@ -66,7 +66,8 @@ class GuardContext:
 
     application: Application | None
     extra: Mapping[str, Any] = field(default_factory=dict)
-    approved_analysis: PostingAnalysis | None = None
+    # The analysis tailoring would use: approved, or a draft the user has not rejected.
+    analysis: PostingAnalysis | None = None
     base_resume: Resume | None = None
     # The resume the user picked by id (extra["resume_id"]), when it exists.
     chosen_resume: Resume | None = None
@@ -76,9 +77,9 @@ Action = tuple[Stage, Stage] | str
 Guard = Callable[[GuardContext], GuardFailure | None]
 
 
-def require_approved_analysis(context: GuardContext) -> GuardFailure | None:
-    if context.approved_analysis is None:
-        return GuardFailure("The posting analysis must be approved before tailoring.")
+def require_analysis(context: GuardContext) -> GuardFailure | None:
+    if context.analysis is None:
+        return GuardFailure("Tailoring needs a posting analysis that was not rejected.")
     return None
 
 
@@ -110,7 +111,7 @@ def require_submittable_resume(context: GuardContext) -> GuardFailure | None:
 
 
 GUARDS: dict[Action, list[Guard]] = {
-    "start_tailoring": [require_approved_analysis, require_base_resume],
+    "start_tailoring": [require_analysis, require_base_resume],
     (S.SAVED, S.APPLIED): [require_choice, require_submittable_resume],
 }
 

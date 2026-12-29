@@ -9,6 +9,7 @@ import { StageBadge } from '@/components/StageBadge'
 import { TailoredResumeSection } from '@/components/TailoredResumeSection'
 import { Timeline } from '@/components/Timeline'
 import { WorkflowSteps } from '@/components/WorkflowSteps'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useApplication } from '@/hooks/useApplications'
@@ -50,6 +51,17 @@ export function ApplicationDetailPage() {
           </Button>
         </div>
       </div>
+
+      {application.needs_details && (
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-amber-900">
+            The pasted page did not clearly name the company or the role.
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              Fill in details
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <WorkflowSteps steps={application.steps} />
 

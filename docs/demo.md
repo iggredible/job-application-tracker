@@ -27,11 +27,13 @@ You see 40 applications, a count per stage (Saved 4, Applied 11, Screening 1, In
 
 ## 3. Open an application with nothing done yet
 
-Click **Cobaltine Labs**, Senior Data Engineer (Saved, the seventh row). The step strip shows step 1, Posting analysis, as current. Step 2 is locked ("Locked until the analysis is approved") and the Tailored resume section is dashed with its button disabled. This is the guard: tailoring needs an approved analysis.
+Click **Cobaltine Labs**, Senior Data Engineer (Saved, the seventh row). The step strip shows step 1, Posting analysis, as current. Step 2 is locked ("Locked until the posting is analyzed") and the Tailored resume section is dashed with its button disabled. This is the guard: tailoring needs an analysis.
+
+To do steps 3 to 5 in one go, paste a whole job page into **Create resume from a job page** on the Applications page instead. The draft starts by itself, and approving it approves the analysis too.
 
 ## 4. Analyze the posting
 
-Click **Analyze**. After a few seconds the Posting analysis card shows a **Draft** badge and "Prompt v1", the requirements as a must-have list, the keywords, and keyword coverage of the base resume: in the checked run, 47% (7 of 15), with the covered and the missing keywords listed. Nothing uses the analysis yet. Check it against the posting on the left, then click **Approve**. Step 1 turns green and the Tailored resume section unlocks.
+Click **Analyze**. After a few seconds the Posting analysis card shows a **Draft** badge and "Prompt v1", the requirements as a must-have list, the keywords, and keyword coverage of the base resume: in the checked run, 47% (7 of 15), with the covered and the missing keywords listed. The Tailored resume section unlocks. Check the analysis against the posting on the left. You can click **Approve** now, or leave it: approving the resume approves it too.
 
 ## 5. Tailor the resume and read the guardrail
 

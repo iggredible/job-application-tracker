@@ -5,6 +5,7 @@ import type {
   Application,
   ApplicationInput,
   ApplicationList,
+  PageIntake,
   Stage,
   TimelineEvent,
 } from '@/lib/applications'
@@ -49,6 +50,20 @@ export function useCreateApplication() {
     onSuccess: (application) => {
       queryClient.setQueryData(detailKey(application.id), application)
       return queryClient.invalidateQueries({ queryKey: listRoot })
+    },
+  })
+}
+
+/** Makes the AI call that reads a pasted job page. The API answers with the saved application. */
+export function useIntake() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: PageIntake) =>
+      api<Application>('/applications/intake', { method: 'POST', body: input }),
+    // Not returned: the page moves on to the new application without waiting for the list.
+    onSuccess: (application) => {
+      queryClient.setQueryData(detailKey(application.id), application)
+      void queryClient.invalidateQueries({ queryKey: listRoot })
     },
   })
 }

@@ -73,6 +73,7 @@ Features are listed in build order. Each one leaves the app in a working state.
 - Create, list, view and edit applications.
 - Fields: company, role, posting URL (optional), posting text (pasted by hand), source.
 - Source is one of: referral, LinkedIn, company site, recruiter, other.
+- Pasting a job page creates one too: the AI finds the company, the role and the posting in the text (`docs/features/19-paste-intake-spec.md`).
 - Creating and editing share one dialog: New application opens it from the list, and Edit opens it from the detail page. There is no separate "new application" page.
 - The list shows a count per stage at the top, can be filtered by stage, and shows each application's last activity, a stale tag and which resume was sent.
 
@@ -100,7 +101,7 @@ Stages: Saved, Applied, Screening, Interviewing, Offer, Accepted, Rejected, With
 | --- | --- |
 | Saved → Applied | A submitted resume is chosen (base or an approved tailored resume) |
 | Submit a tailored resume | That resume's status is `approved` |
-| Start tailoring | The application has an `approved` posting analysis |
+| Start tailoring | The application has a posting analysis that was not rejected |
 
 The detail page presents these as three steps: posting analysis, tailored resume, mark as applied. Step status is computed by the API from the data and never stored. An application withdrawn from Saved is never shown as applied: its steps show what was done and the rest as skipped.
 
@@ -125,7 +126,7 @@ Saved → Applied goes through a dedicated apply action, not the generic Change 
 
 - The LLM extracts structured requirements and keywords from the posting text.
 - The result is saved as `draft`. The user approves or rejects it. There is no editing of the analysis in the MVP.
-- Running the analysis again creates a new draft. Tailoring uses the latest approved analysis. Coverage uses the latest approved analysis, or the latest draft when none is approved, so the card can show coverage while the analysis is still in review.
+- Running the analysis again creates a new draft. Tailoring uses the latest approved analysis, or the newest one when it is still a draft. Approving the tailored resume approves that draft too. Coverage uses the latest approved analysis, or the latest draft when none is approved, so the card can show coverage while the analysis is still in review.
 - Code calculates keyword coverage against the base resume: which keywords are covered and which are missing. There is no "ATS score".
 
 ### E. Tailored Resume
@@ -141,7 +142,7 @@ The draft as generated is preserved so the amount of editing can be measured.
 
 Every draft is kept, whatever its outcome. Rejected and unreviewed drafts feed the AI metrics and are never used as retrieval examples.
 
-The LLM runs only when the user clicks Analyze or Tailor resume. Nothing else in the app calls it.
+The LLM runs only when the user clicks Create resume, Analyze or Tailor resume. Nothing else in the app calls it.
 
 ### F. Insights
 

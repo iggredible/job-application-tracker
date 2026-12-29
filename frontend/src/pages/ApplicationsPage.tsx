@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { ApplicationDialog } from '@/components/ApplicationDialog'
+import { PasteIntakeCard } from '@/components/PasteIntakeCard'
 import { StageBadge } from '@/components/StageBadge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +24,7 @@ import {
   sourceLabel,
   stageLabel,
   STAGES,
+  type StartTailoring,
 } from '@/lib/applications'
 
 export function ApplicationsPage() {
@@ -56,6 +58,16 @@ export function ApplicationsPage() {
         <Button onClick={() => setDialogOpen(true)}>
           <Plus /> New application
         </Button>
+      </div>
+
+      <div className="mt-6">
+        <PasteIntakeCard
+          onCreated={(created) =>
+            navigate(`/applications/${created.id}`, {
+              state: { startTailoring: true } satisfies StartTailoring,
+            })
+          }
+        />
       </div>
 
       {counts && (

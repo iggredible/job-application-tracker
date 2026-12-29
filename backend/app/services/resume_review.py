@@ -14,6 +14,7 @@ from app.core.clock import Clock, utc_now
 from app.models import Resume, ReviewStatus
 from app.repositories.posting_analyses import PostingAnalysisRepository
 from app.repositories.resumes import ResumeRepository
+from app.services.analysis import analysis_for_tailoring
 from app.services.coverage import ApplicationCoverage, CoverageService
 from app.services.guardrail import Flag, current_flags
 from app.services.review import NotReviewable, apply_decision
@@ -93,7 +94,7 @@ def present(
     flags, its outcome and whether it is displayed.
 
     The flags follow the text as it is now, the current base resume and the keywords of the
-    latest approved analysis. The flags as generated stay in `guardrail_flags`. A resume is
+    analysis that tailoring uses. The flags as generated stay in `guardrail_flags`. A resume is
     superseded when a newer one exists: every resume but the first.
     """
     shown = displayed_resume(resumes)
@@ -149,6 +150,8 @@ class TailoredReviewService:
         return SavedEdit(draft, coverage)
 
     def approve(self, resume_id: int) -> TailoredDraft:
+        """Approve the resume, and with it the analysis it was written from when that one is
+        still a draft. One click covers both, in one transaction."""
         return self._decide(resume_id, ReviewStatus.APPROVED)
 
     def reject(self, resume_id: int) -> TailoredDraft:
@@ -161,9 +164,23 @@ class TailoredReviewService:
         except NotReviewable:
             self._resumes.rollback()  # release the row lock
             raise
+        if decision is ReviewStatus.APPROVED:
+            self._approve_analysis_behind(resume)
         self._resumes.commit()
         self._resumes.refresh(resume)
         return self._present(resume)
+
+    def _approve_analysis_behind(self, resume: Resume) -> None:
+        """The analysis behind a resume is the one tailoring picked when the resume was made. An
+        analysis made later was not read for it, so it stays a draft."""
+        analyses = self._analyses.list_for_application(resume.application_id)  # type: ignore[arg-type]
+        behind = analysis_for_tailoring([a for a in analyses if a.created_at <= resume.created_at])
+        if behind is None or any(a.status is ReviewStatus.APPROVED for a in analyses):
+            return
+        # Locked and read again, so a decision made meanwhile in another request stands.
+        locked = self._analyses.get_for_update(behind.id)
+        if locked is not None and locked.status is ReviewStatus.DRAFT:
+            apply_decision(locked, ReviewStatus.APPROVED, self._clock())
 
     def _lock(self, resume_id: int) -> Resume:
         resume = self._resumes.get_tailored_for_update(resume_id)
@@ -176,7 +193,9 @@ class TailoredReviewService:
         """This resume as the list would show it, now that the change is saved."""
         application_id = resume.application_id
         siblings = self._resumes.list_tailored_for_application(application_id)  # type: ignore[arg-type]
-        analysis = self._analyses.get_latest_approved(application_id)  # type: ignore[arg-type]
+        analysis = analysis_for_tailoring(
+            self._analyses.list_for_application(application_id)  # type: ignore[arg-type]
+        )
         keywords = analysis.keywords if analysis else []
         drafts = present(siblings, self._resumes.get_base(), keywords)
         return next(draft for draft in drafts if draft.resume.id == resume.id)

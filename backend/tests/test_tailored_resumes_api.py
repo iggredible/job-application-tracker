@@ -215,17 +215,33 @@ def test_post_without_any_analysis_is_409_with_the_reason_and_calls_no_ai(
     response = client.post(f"/applications/{application_id}/tailored-resumes")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "The posting analysis must be approved before tailoring."}
+    assert response.json() == {
+        "detail": "Tailoring needs a posting analysis that was not rejected."
+    }
     assert fake.calls == []
     assert count(test_engine, "ai_calls") == 0
     assert count(test_engine, "resumes", "application_id IS NOT NULL") == 0
 
 
-@pytest.mark.parametrize("decision", [None, "reject"])
-def test_post_with_only_a_draft_or_rejected_analysis_is_409(
-    client: TestClient, db_sink: DatabaseLogSink, application_id: int, decision: str | None
+def test_post_with_a_draft_analysis_tailors_from_it(
+    client: TestClient, db_sink: DatabaseLogSink, application_id: int
 ) -> None:
-    make_analysis(client, db_sink, application_id, keywords=["go"], decision=decision)
+    make_analysis(client, db_sink, application_id, keywords=["go"], decision=None)
+    save_base(client)
+    fake = FakeAIClient(db_sink, output=TAILORED)
+    use_ai(fake)
+
+    tailor(client, application_id)
+
+    assert "- go" in fake.calls[0]["prompt"].user
+    # Tailoring decides nothing: the analysis is still the user's to approve.
+    assert client.get(f"/applications/{application_id}/analysis").json()["status"] == "draft"
+
+
+def test_post_with_only_a_rejected_analysis_is_409(
+    client: TestClient, db_sink: DatabaseLogSink, application_id: int
+) -> None:
+    make_analysis(client, db_sink, application_id, keywords=["go"], decision="reject")
     save_base(client)
     fake = FakeAIClient(db_sink, output=TAILORED)
     use_ai(fake)
@@ -233,7 +249,7 @@ def test_post_with_only_a_draft_or_rejected_analysis_is_409(
     response = client.post(f"/applications/{application_id}/tailored-resumes")
 
     assert response.status_code == 409
-    assert "approved" in response.json()["detail"]
+    assert "rejected" in response.json()["detail"]
     assert fake.calls == []
 
 

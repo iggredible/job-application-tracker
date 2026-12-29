@@ -24,6 +24,19 @@ class PostingAnalysisOutput(BaseModel):
     keywords: list[str]
 
 
+class LineRange(BaseModel):
+    start: int  # counted from 1, both ends included
+    end: int
+
+
+class PostingPageOutput(BaseModel):
+    company: str | None
+    role: str | None
+    posting_lines: list[LineRange]
+    requirements: list[Requirement]
+    keywords: list[str]
+
+
 class Experience(BaseModel):
     employer: str
     title: str

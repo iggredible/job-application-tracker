@@ -41,6 +41,24 @@ class ApplicationCreate(BaseModel):
         return self
 
 
+# Far longer than a job page. It stops a wrong paste from becoming a costly call.
+MAX_PAGE_LENGTH = 100_000
+
+
+class PageIntake(BaseModel):
+    """The text of a job page, as copied."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[RequiredText, StringConstraints(max_length=MAX_PAGE_LENGTH)]
+    posting_url: str | None = None
+
+    @model_validator(mode="after")
+    def _clean_url(self) -> "PageIntake":
+        self.posting_url = _clean_posting_url(self.posting_url)
+        return self
+
+
 class ApplicationUpdate(BaseModel):
     """Only the fields that were sent change. `stage` is not editable here."""
 
@@ -107,6 +125,8 @@ class ApplicationRead(ApplicationFields):
     # Shown beside Change stage when a move from this stage happens elsewhere, else null.
     stage_change_hint: str | None
     steps: list[WorkflowStepRead]
+    # The pasted page did not name the company or the role, and the user has not filled it in.
+    needs_details: bool
 
 
 class ApplicationList(BaseModel):

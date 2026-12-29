@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { analysisKey } from '@/hooks/useAnalysis'
 import { coverageKey, resumeCoverageKey } from '@/hooks/useCoverage'
 import { refreshSteps } from '@/hooks/useSubmission'
 import { api, ApiError } from '@/lib/api'
@@ -68,6 +69,8 @@ export function useReviewResume(applicationId: number) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: tailoredKey(applicationId) }),
       queryClient.invalidateQueries({ queryKey: coverageKey }),
+      // Approving a resume also approves the analysis behind it.
+      queryClient.invalidateQueries({ queryKey: analysisKey(applicationId) }),
       // Approving makes a resume sendable and finishes the second step.
       refreshSteps(queryClient, applicationId),
     ])

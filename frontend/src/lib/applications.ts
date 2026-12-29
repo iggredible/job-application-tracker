@@ -51,6 +51,8 @@ export interface Application {
   /** Shown beside Change stage when a move from this stage happens elsewhere. */
   stage_change_hint: string | null
   steps: WorkflowStep[]
+  /** The pasted page did not name the company or the role, and it is still not filled in. */
+  needs_details: boolean
 }
 
 /** GET /applications. The counts and the stale count cover every application, filtered or not. */
@@ -77,6 +79,17 @@ export interface ApplicationInput {
   source: Source
   posting_url: string | null
   posting_text: string
+}
+
+/** POST /applications/intake: the text of a job page, as copied. */
+export interface PageIntake {
+  text: string
+  posting_url: string | null
+}
+
+/** Router state set after an intake: the detail page starts the tailoring by itself. */
+export interface StartTailoring {
+  startTailoring: true
 }
 
 // Display labels only. The backend enum is the source of truth for the values.

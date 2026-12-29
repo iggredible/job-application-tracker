@@ -31,6 +31,10 @@ from app.services.transitions import (
     stage_change_hint,
 )
 
+# Saved when a pasted page does not name them. The user fills them in.
+UNKNOWN_COMPANY = "Unknown company"
+UNKNOWN_ROLE = "Unknown role"
+
 
 class ApplicationNotFound(Exception):
     """No application has the requested id."""
@@ -63,6 +67,7 @@ class ApplicationView:
     applied_at: datetime | None
     stage_change_hint: str | None
     steps: list[WorkflowStep]
+    needs_details: bool  # the company or the role is still unknown
 
 
 @dataclass(frozen=True)
@@ -99,8 +104,15 @@ class ApplicationService:
         self._clock = clock
 
     def create(self, data: ApplicationCreate) -> ApplicationView:
-        # `stage` is not set: the column default `saved` applies. The initial event is
-        # written in the same transaction.
+        application = self.add(data)
+        self._repository.commit()
+        self._repository.refresh(application)
+        return self._view(application, self._related([application], single=True))
+
+    def add(self, data: ApplicationCreate) -> Application:
+        """Insert the application and its initial event. The caller commits, so other rows can
+        be saved in the same transaction."""
+        # `stage` is not set: the column default `saved` applies.
         application = Application(**data.model_dump())
         self._repository.add(application)
         self._timeline.add(
@@ -112,9 +124,7 @@ class ApplicationService:
                 created_at=self._clock(),
             )
         )
-        self._repository.commit()
-        self._repository.refresh(application)
-        return self._view(application, self._related([application], single=True))
+        return application
 
     def list(self, stage: Stage | None = None) -> ApplicationListing:
         """`stage` narrows the items only. Counts and the stale count cover everything."""
@@ -308,6 +318,8 @@ class ApplicationService:
             applied_at=related.applied_at.get(application.id),
             stage_change_hint=stage_change_hint(application.stage),
             steps=steps,
+            needs_details=application.company == UNKNOWN_COMPANY
+            or application.role == UNKNOWN_ROLE,
         )
 
 

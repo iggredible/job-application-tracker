@@ -153,8 +153,8 @@ export function PostingAnalysisCard({ applicationId }: { applicationId: number }
               <CoverageBlock applicationId={analysis.application_id} />
               {analysis.status === 'draft' && (
                 <p className="border-t pt-4 text-sm text-muted-foreground">
-                  Check that the requirements and keywords match the posting. Tailoring uses the
-                  approved keywords.
+                  Check that the requirements and keywords match the posting. Tailoring uses
+              these keywords, and approving the resume approves them too.
                 </p>
               )}
               {analysis.status === 'rejected' && (

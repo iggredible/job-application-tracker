@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from app.ai.prompts import (
     PromptModule,
     posting_analysis,
+    posting_analysis_v2,
     story_bullets,
     story_disagreements,
     tailor_resume,
@@ -17,6 +18,7 @@ from app.ai.prompts import (
 from app.ai.schemas import (
     Disagreements,
     PostingAnalysisOutput,
+    PostingPageOutput,
     Requirement,
     StoryBullets,
     TailoredResume,
@@ -46,6 +48,25 @@ def analyze(
     return AIResult(output=_normalize(result.output), ai_call_id=result.ai_call_id)
 
 
+def read_page(client: AIClient, *, page_text: str) -> AIResult[PostingPageOutput]:
+    """Find the job posting in the pasted text of a page. One call, logged by the client.
+
+    Requirements and keywords get the same limits as in `analyze()`. The company, the role and
+    the line ranges are returned as the model gave them: `services/intake.py` checks them. No
+    application exists yet, so the call is logged without one.
+    """
+    result = client.generate(
+        feature=AIFeature.POSTING_ANALYSIS,
+        prompt=posting_analysis_v2.render(page_text),
+        output_model=PostingPageOutput,
+    )
+    limited = _normalize(result.output)
+    output = result.output.model_copy(
+        update={"requirements": limited.requirements, "keywords": limited.keywords}
+    )
+    return AIResult(output=output, ai_call_id=result.ai_call_id)
+
+
 def tailor(
     client: AIClient,
     *,
@@ -56,7 +77,7 @@ def tailor(
     examples: Sequence[RetrievedExample] = (),
     prompt: PromptModule = tailor_resume,
 ) -> AIResult[TailoredResume]:
-    """Write a tailored resume from the base resume, the posting and the approved keywords.
+    """Write a tailored resume from the base resume, the posting and the keywords of its analysis.
 
     One call, logged by the client. The output is the model's structure, validated by the
     client; the Markdown is rendered from it by `render_tailored_markdown()`. A failed call
@@ -133,7 +154,7 @@ def _format_stories(stories: Sequence[Story]) -> str:
     )
 
 
-def _normalize(output: PostingAnalysisOutput) -> PostingAnalysisOutput:
+def _normalize(output: PostingAnalysisOutput | PostingPageOutput) -> PostingAnalysisOutput:
     requirements = [
         Requirement(text=text, category=requirement.category)
         for requirement in output.requirements
