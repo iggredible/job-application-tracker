@@ -1,5 +1,6 @@
 import { Loader2, Lock, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -17,13 +18,13 @@ import {
   useTailoredResumes,
   useTailorResume,
 } from '@/hooks/useTailoredResumes'
-import { formatDay } from '@/lib/applications'
+import { formatDay, type StartTailoring } from '@/lib/applications'
 import type { ResumeCoverage } from '@/lib/coverage'
 import type { GuardrailFlag, TailoredResume } from '@/lib/tailoredResumes'
 
-/** The Tailored resume section: locked until the posting analysis is approved, then ready, then
+/** The Tailored resume section: locked until there is a posting analysis to use, then ready, then
  * showing the resume the API marks as displayed: a draft to review beside the base resume, or an
- * approved or rejected one, read-only. The API refuses a tailoring without an approved analysis,
+ * approved or rejected one, read-only. The API refuses a tailoring without a usable analysis,
  * and an edit or a decision on a resume that is no longer a draft; the section only mirrors that
  * by what it shows and by disabling its buttons. */
 export function TailoredResumeSection({ applicationId }: { applicationId: number }) {
@@ -34,7 +35,7 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
   const save = useSaveEdits(applicationId)
   const review = useReviewResume(applicationId)
 
-  const unlocked = analysis?.status === 'approved'
+  const unlocked = analysis != null && analysis.status !== 'rejected'
   const latest = drafts?.find((draft) => draft.displayed)
   const { data: coverage } = useResumeCoverage(applicationId, latest?.id ?? null)
   const busy = run.isPending || save.isPending || review.isPending
@@ -47,6 +48,20 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
       onError: (error) => toast.error(error.message || 'The tailoring failed. Try again.'),
     })
   }
+
+  // After a pasted page the tailoring starts by itself. The router state is cleared first, so a
+  // reload or Back does not start it again.
+  const { state, pathname } = useLocation()
+  const navigate = useNavigate()
+  const requested = (state as StartTailoring | null)?.startTailoring === true
+  const start = requested && unlocked && drafts?.length === 0
+  useEffect(() => {
+    if (!start) return
+    navigate(pathname, { replace: true, state: null })
+    tailor()
+    // Only the moment `start` turns true matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start])
 
   const label = (idle: string) =>
     run.isPending ? (
@@ -86,8 +101,8 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
                 <h2 className="text-lg font-semibold">Tailored resume</h2>
                 <p className="text-sm text-muted-foreground">
                   {unlocked
-                    ? 'Write a draft from your base resume and the approved keywords.'
-                    : 'Approve the posting analysis to unlock tailoring'}
+                    ? 'Write a draft from your base resume and the posting keywords.'
+                    : 'Analyze the posting to unlock tailoring'}
                 </p>
               </div>
             </div>

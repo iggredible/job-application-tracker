@@ -534,9 +534,9 @@ def test_the_prompt_version_does_not_change_when_retrieval_fills_the_examples() 
     assert tailor_resume.VERSION == "v1"
 
 
-def test_the_app_runs_prompt_v1_and_only_the_eval_uses_v2() -> None:
+def test_the_app_never_uses_tailoring_prompt_v2() -> None:
     # tailor_resume v2 (feature 17) exists to be measured. Nothing in app/ outside the prompt
-    # package may use it, so switching the app to v2 stays a deliberate, reviewed change.
+    # package may use it, so using v2 in the app stays a deliberate, reviewed change.
     users = [
         path.relative_to(APP_DIR).as_posix()
         for path in APP_DIR.rglob("*.py")

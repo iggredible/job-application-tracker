@@ -85,7 +85,7 @@ describe('the three-step strip', () => {
     expect(steps[0].textContent).toContain('1. Posting analysis')
     expect(steps[0].textContent).toContain('Analyze the posting')
     expect(steps[1].textContent).toContain('2. Tailored resume')
-    expect(steps[1].textContent).toContain('Locked until the analysis is approved')
+    expect(steps[1].textContent).toContain('Locked until the posting is analyzed')
     expect(steps[2].textContent).toContain('3. Mark as applied')
     expect(steps[2].textContent).toContain('Pick the resume you sent')
     expect(steps.map((s) => s.getAttribute('data-status'))).toEqual([

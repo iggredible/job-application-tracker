@@ -15,6 +15,7 @@ from pydantic import SecretStr
 from app.ai.schemas import (
     Experience,
     PostingAnalysisOutput,
+    PostingPageOutput,
     Requirement,
     RequirementCategory,
     TailoredResume,
@@ -85,6 +86,13 @@ class ScriptedClient:
             return FakeAIClient(self.sink, output=ANALYSIS).generate(
                 output_model=output_model, **kwargs
             )
+        if output_model is PostingPageOutput:
+            page = PostingPageOutput(
+                company=None, role=None, posting_lines=[], requirements=[], keywords=KEYWORDS
+            )
+            return FakeAIClient(self.sink, output=page).generate(
+                output_model=output_model, **kwargs
+            )
         self.tailor_versions.append(kwargs["prompt"].version)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, TailoredResume):
@@ -107,6 +115,7 @@ def run_eval(
     outcomes: list[TailoredResume | type[AIError]],
     names: list[str] | None = None,
     prompts: str | None = None,
+    analysis: str = "v1",
 ) -> tuple[int, ScriptedClient]:
     fixtures_dir = tmp_path / "fixtures"
     for name in names or ["a", "b"]:
@@ -123,6 +132,7 @@ def run_eval(
         fixtures_dir=fixtures_dir,
         results_dir=tmp_path / "results",
         now=lambda: datetime(2026, 11, 19, 15, 0, tzinfo=UTC),
+        analysis=analysis,
         **options,
     )
     return code, holder[0]
@@ -311,7 +321,7 @@ def test_all_fixtures_passing_exits_0_and_writes_the_results_file(tmp_path: Path
     code, _ = run_eval(tmp_path, [tailored(), tailored()])
 
     assert code == 0
-    written = tmp_path / "results" / "posting_analysis-v1_tailor_resume-v1_fake-model.json"
+    written = tmp_path / "results" / "posting_analysis-v1_tailor_resume-v5_fake-model.json"
     data = json.loads(written.read_text())
     assert (data["passed"], data["total"]) == (2, 2)
     assert [f["name"] for f in data["fixtures"]] == ["a", "b"]
@@ -320,7 +330,7 @@ def test_all_fixtures_passing_exits_0_and_writes_the_results_file(tmp_path: Path
 def test_the_default_run_uses_prompt_v1_for_both_calls(tmp_path: Path) -> None:
     _, client = run_eval(tmp_path, [tailored(), tailored()])
 
-    assert client.tailor_versions == ["v1", "v1"]
+    assert client.tailor_versions == ["v5", "v5"]
 
 
 def test_prompts_v2_tailors_with_v2_and_keeps_the_analysis_at_v1(tmp_path: Path) -> None:
@@ -332,6 +342,19 @@ def test_prompts_v2_tailors_with_v2_and_keeps_the_analysis_at_v1(tmp_path: Path)
     data = json.loads(written.read_text())
     assert data["prompt_versions"] == {"posting_analysis": "v1", "tailor_resume": "v2"}
     assert [p.name for p in (tmp_path / "results").glob("*.json")] == [written.name]
+
+
+def test_analysis_v2_reads_the_posting_with_the_paste_intake_prompt(tmp_path: Path) -> None:
+    code, _ = run_eval(tmp_path, [tailored(), tailored()], analysis="v2")
+
+    assert code == 0
+    [path] = (tmp_path / "results").iterdir()
+    assert path.name.startswith("posting_analysis-v2_tailor_resume-v5_")
+
+
+def test_an_unknown_analysis_version_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    assert run.main(analysis="v9") == 2
+    assert "unknown --analysis" in capsys.readouterr().out
 
 
 def test_an_unknown_prompts_value_exits_2_and_calls_nothing(
@@ -352,7 +375,7 @@ def test_an_unknown_prompts_value_exits_2_and_calls_nothing(
 
 
 def test_the_command_line_takes_prompts_and_defaults_to_v1() -> None:
-    assert run.parse_args([]).prompts == "v1"
+    assert run.parse_args([]).prompts == "v5"
     assert run.parse_args(["--prompts", "v2"]).prompts == "v2"
 
 
@@ -477,3 +500,41 @@ def test_the_key_never_appears_in_the_output_or_the_results(
         p.read_text() for p in (tmp_path / "results").glob("*.json")
     )
     assert "sk-ant" not in everything
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Does not list direct experience with Kafka or Rust.",
+        "No hands-on experience with Kafka.",
+        "Has not worked with Rust.",
+        "Brings Python, though lacking production experience in Go.",
+    ],
+)
+def test_a_draft_that_says_what_the_candidate_lacks_fails(sentence: str) -> None:
+    draft = tailored().model_copy(update={"summary": f"Backend engineer. {sentence}"})
+
+    score = score_fixture(
+        "x", base_resume=BASE, keywords=KEYWORDS, tailored=draft, forbidden_skills=[]
+    )
+
+    assert not score.passed
+    assert any(failure.startswith("says what is missing") for failure in score.failures)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Shipped releases with no downtime.",
+        "Built a tool that does not require a restart.",
+        "Cut onboarding to no more than 1 hour.",
+    ],
+)
+def test_an_ordinary_negative_is_not_a_missing_skill(sentence: str) -> None:
+    draft = tailored().model_copy(update={"summary": sentence})
+
+    score = score_fixture(
+        "x", base_resume=BASE, keywords=KEYWORDS, tailored=draft, forbidden_skills=[]
+    )
+
+    assert not any(failure.startswith("says what is missing") for failure in score.failures)

@@ -73,6 +73,7 @@ Features are listed in build order. Each one leaves the app in a working state.
 - Create, list, view and edit applications.
 - Fields: company, role, posting URL (optional), posting text (pasted by hand), source.
 - Source is one of: referral, LinkedIn, company site, recruiter, other.
+- Pasting a job page creates one too: the AI finds the company, the role and the posting in the text (`docs/features/19-paste-intake-spec.md`).
 - Creating and editing share one dialog: New application opens it from the list, and Edit opens it from the detail page. There is no separate "new application" page.
 - The list shows a count per stage at the top, can be filtered by stage, and shows each application's last activity, a stale tag and which resume was sent.
 
@@ -100,7 +101,7 @@ Stages: Saved, Applied, Screening, Interviewing, Offer, Accepted, Rejected, With
 | --- | --- |
 | Saved → Applied | A submitted resume is chosen (base or an approved tailored resume) |
 | Submit a tailored resume | That resume's status is `approved` |
-| Start tailoring | The application has an `approved` posting analysis |
+| Start tailoring | The application has a posting analysis that was not rejected |
 
 The detail page presents these as three steps: posting analysis, tailored resume, mark as applied. Step status is computed by the API from the data and never stored. An application withdrawn from Saved is never shown as applied: its steps show what was done and the rest as skipped.
 
@@ -125,7 +126,7 @@ Saved → Applied goes through a dedicated apply action, not the generic Change 
 
 - The LLM extracts structured requirements and keywords from the posting text.
 - The result is saved as `draft`. The user approves or rejects it. There is no editing of the analysis in the MVP.
-- Running the analysis again creates a new draft. Tailoring uses the latest approved analysis. Coverage uses the latest approved analysis, or the latest draft when none is approved, so the card can show coverage while the analysis is still in review.
+- Running the analysis again creates a new draft. Tailoring uses the latest approved analysis, or the newest one when it is still a draft. Approving the tailored resume approves that draft too. Coverage uses the latest approved analysis, or the latest draft when none is approved, so the card can show coverage while the analysis is still in review.
 - Code calculates keyword coverage against the base resume: which keywords are covered and which are missing. There is no "ATS score".
 
 ### E. Tailored Resume
@@ -141,7 +142,7 @@ The draft as generated is preserved so the amount of editing can be measured.
 
 Every draft is kept, whatever its outcome. Rejected and unreviewed drafts feed the AI metrics and are never used as retrieval examples.
 
-The LLM runs only when the user clicks Analyze or Tailor resume. Nothing else in the app calls it.
+The LLM runs only when the user clicks Create resume, Analyze or Tailor resume. Nothing else in the app calls it.
 
 ### F. Insights
 
@@ -176,7 +177,7 @@ Result = LLM(Prompt, Hints + JD + Resume)
 - Check the stop reason before parsing. A refusal or a response cut off at the token limit is logged as a failed call.
 - All calls go through one wrapper in `ai/`. The wrapper writes one row per call to a log sink, whether the call succeeded or failed. The app's sink writes `ai_calls`. The eval passes an in-memory sink, so it never writes to the app database.
 - Limits such as the 25-keyword cap, lowercase and deduplication are enforced in code after parsing, not in the JSON schema, because structured outputs support only part of JSON Schema (confirm against the current docs in feature 5). Over-long lists are trimmed, not treated as failures.
-- `tailor_resume` v1 includes the examples section from the start, empty until retrieval (feature 12) fills it. Filling it changes data, not the template, so it is not a new version. v2 is the next prompt change and comes from eval results.
+- `tailor_resume` v1 includes the examples section from the start, empty until retrieval (feature 12) fills it. Filling it changes data, not the template, so it is not a new version. v2 was measured and not adopted. v3 adds: never say what the candidate lacks. v4 adds how a job title is copied. v5 adds: keep the base resume's keyword wording, and is what the app runs.
 - Services call the wrapper through an interface so tests can mock it. Tests mock all AI calls.
 - Tailoring may only rephrase, reorder and emphasize facts from the base resume. It must never invent experience, skills, employers, titles, dates or metrics.
 - Retrieved examples show style and emphasis only. In tailoring, the base resume is the only source of facts. The prompt must say so.

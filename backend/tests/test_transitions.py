@@ -12,7 +12,7 @@ from app.services.transitions import (
     GuardContext,
     GuardFailure,
     allowed_next,
-    require_approved_analysis,
+    require_analysis,
     require_base_resume,
     run_guards,
 )
@@ -80,7 +80,7 @@ def test_every_stage_has_an_entry_in_the_transition_table() -> None:
 
 def test_the_registered_guards_are_for_tailoring_and_for_applying() -> None:
     assert set(GUARDS) == {"start_tailoring", (S.SAVED, S.APPLIED)}
-    assert GUARDS["start_tailoring"] == [require_approved_analysis, require_base_resume]
+    assert GUARDS["start_tailoring"] == [require_analysis, require_base_resume]
 
 
 def test_every_other_transition_has_no_guard() -> None:
@@ -96,14 +96,14 @@ def test_saved_to_applied_needs_a_choice() -> None:
     assert failure == GuardFailure("Choose the resume you sent.")
 
 
-def test_tailoring_needs_an_approved_analysis() -> None:
+def test_tailoring_needs_an_analysis() -> None:
     analysis = PostingAnalysis(keywords=["go"])
 
-    assert require_approved_analysis(GuardContext(application=None)) == GuardFailure(
-        "The posting analysis must be approved before tailoring."
+    assert require_analysis(GuardContext(application=None)) == GuardFailure(
+        "Tailoring needs a posting analysis that was not rejected."
     )
-    context = GuardContext(application=None, approved_analysis=analysis)
-    assert require_approved_analysis(context) is None
+    context = GuardContext(application=None, analysis=analysis)
+    assert require_analysis(context) is None
 
 
 def test_tailoring_needs_a_base_resume() -> None:
@@ -118,10 +118,10 @@ def test_tailoring_needs_a_base_resume() -> None:
 def test_the_analysis_guard_runs_before_the_base_resume_guard() -> None:
     failure = run_guards("start_tailoring", GuardContext(application=None))
 
-    assert failure == require_approved_analysis(GuardContext(application=None))
+    assert failure == require_analysis(GuardContext(application=None))
     ready = GuardContext(
         application=None,
-        approved_analysis=PostingAnalysis(keywords=[]),
+        analysis=PostingAnalysis(keywords=[]),
         base_resume=Resume(content_markdown="x"),
     )
     assert run_guards("start_tailoring", ready) is None

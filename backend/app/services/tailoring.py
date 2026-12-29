@@ -7,6 +7,7 @@ from app.repositories.applications import ApplicationRepository
 from app.repositories.locks import GenerationLockRepository
 from app.repositories.posting_analyses import PostingAnalysisRepository
 from app.repositories.resumes import ResumeRepository
+from app.services.analysis import analysis_for_tailoring
 from app.services.applications import ApplicationNotFound
 from app.services.generation import tailor
 from app.services.guardrail import check
@@ -61,11 +62,11 @@ class TailoredResumeService:
         application = self._applications.get(application_id)
         if application is None:
             raise ApplicationNotFound
-        analysis = self._analyses.get_latest_approved(application_id)
+        analysis = analysis_for_tailoring(self._analyses.list_for_application(application_id))
         base = self._resumes.get_base()
         failure = run_guards(
             "start_tailoring",
-            GuardContext(application=application, approved_analysis=analysis, base_resume=base),
+            GuardContext(application=application, analysis=analysis, base_resume=base),
         )
         if failure is not None:
             self._resumes.rollback()
@@ -115,6 +116,6 @@ class TailoredResumeService:
         if self._applications.get(application_id) is None:
             raise ApplicationNotFound
         resumes = self._resumes.list_tailored_for_application(application_id)
-        analysis = self._analyses.get_latest_approved(application_id)
+        analysis = analysis_for_tailoring(self._analyses.list_for_application(application_id))
         keywords = analysis.keywords if analysis else []
         return present(resumes, self._resumes.get_base(), keywords)

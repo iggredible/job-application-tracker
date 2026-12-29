@@ -130,12 +130,17 @@ def workflow_steps(
     is no longer Saved. Each step checks its rules in order, so the first that holds wins."""
     left_saved = stage is not Stage.SAVED
     analysis_approved = ReviewStatus.APPROVED in analysis_statuses
+    analysis_usable = analysis_approved or analysis_statuses[:1] == [ReviewStatus.DRAFT]
     tailored_approved = ReviewStatus.APPROVED in tailored_statuses
 
     if analysis_approved:
         analysis = WorkflowStep(StepKey.ANALYSIS, StepStatus.DONE, "Approved")
-    elif left_saved:
+    elif left_saved or tailored_approved:
         analysis = WorkflowStep(StepKey.ANALYSIS, StepStatus.SKIPPED, "Skipped")
+    elif analysis_usable:
+        # Approving the resume approves it too, so it does not hold up the next step.
+        text = "Draft, approved together with the resume"
+        analysis = WorkflowStep(StepKey.ANALYSIS, StepStatus.AVAILABLE, text)
     else:
         text = _review_text(analysis_statuses, "Analyze the posting", "Rejected, analyze again")
         analysis = WorkflowStep(StepKey.ANALYSIS, StepStatus.CURRENT, text)
@@ -144,8 +149,8 @@ def workflow_steps(
         tailored = WorkflowStep(StepKey.TAILORED, StepStatus.DONE, "Approved")
     elif left_saved:
         tailored = WorkflowStep(StepKey.TAILORED, StepStatus.SKIPPED, "Skipped")
-    elif not analysis_approved:
-        text = "Locked until the analysis is approved"
+    elif not analysis_usable:
+        text = "Locked until the posting is analyzed"
         tailored = WorkflowStep(StepKey.TAILORED, StepStatus.LOCKED, text)
     else:
         text = _review_text(tailored_statuses, "Write a tailored draft", "Rejected, tailor again")

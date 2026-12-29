@@ -47,6 +47,8 @@ Request flow: `api/ -> services/ -> repositories/ -> models/`.
 | Stage transitions and guards | Deterministic | `services/transitions.py`, `services/applications.py` |
 | Timeline history | Deterministic | `repositories/timeline.py` |
 | Extract requirements and keywords | Non-deterministic (LLM) | `services/analysis.py` via `ai/` |
+| Find the posting in a pasted page | Non-deterministic (LLM) | `services/intake.py` via `ai/` |
+| Cut the posting out, check that the company and role are on the page | Deterministic | `services/intake.py` |
 | Keyword coverage | Deterministic | `services/coverage.py` |
 | Retrieve past examples | Deterministic | `services/retrieval.py` |
 | Write a tailored resume | Non-deterministic (LLM) | `services/tailoring.py` via `ai/` |
@@ -58,9 +60,19 @@ Request flow: `api/ -> services/ -> repositories/ -> models/`.
 | Stale rule | Deterministic | `services/staleness.py` |
 | Metrics | Deterministic | `services/metrics.py` |
 
-Only two steps call the LLM. Each is followed by deterministic checks and a human decision.
+The web app calls the LLM in three steps. Each is followed by deterministic checks and a human decision.
 
 Each LLM step is split in two. A pure function in `services/generation.py` (`analyze()` and `tailor()`) calls the `AIClient` and returns validated output, and it touches no database. The service around it (`services/analysis.py`, `services/tailoring.py`) gathers the inputs, calls the pure function and saves the result. The eval calls the pure functions directly with an in-memory log sink.
+
+## Paste intake
+
+`POST /applications/intake` turns the text of a job page into a Saved application with a draft analysis. `PostingIntakeService.run()` makes one call (`read_page()`, prompt `posting_analysis` v2), then saves the application, its first timeline event and the analysis in one transaction. A failed call saves nothing. The call is logged with no `application_id`, because the application does not exist yet; `posting_analyses.ai_call_id` links the two.
+
+- The page goes to the model with numbered lines, and it answers with line ranges. `cut_posting()` copies those lines, so the posting is word for word. With no usable range it keeps the whole page.
+- `posting_from()` drops a company or role that is not on the page. The service saves "Unknown company" or "Unknown role" instead, and `needs_details` (calculated) tells the page to ask for it.
+- The frontend then opens the detail page with `startTailoring` in the router state. The Tailored resume section clears the state and starts one tailoring, if the application has none.
+
+**One approval.** `analysis_for_tailoring()` in `services/analysis.py` picks the analysis: the latest approved, else the newest when it is a draft. `TailoredReviewService.approve()` also approves the draft analysis the resume was written from, in the same transaction, when none is approved. An analysis made after the resume, or one the user rejected, is left alone.
 
 ## Keyword coverage
 
@@ -114,7 +126,7 @@ Application stage is a state machine defined as data.
 
 | Action | Guard |
 | --- | --- |
-| Start tailoring | The application has an approved posting analysis, and a base resume exists. Two guards in `GUARDS["start_tailoring"]` (`require_approved_analysis`, then `require_base_resume`), each returning its own reason |
+| Start tailoring | The application has a usable posting analysis (approved, or a newest one that is still a draft), and a base resume exists. Two guards in `GUARDS["start_tailoring"]` (`require_analysis`, then `require_base_resume`), each returning its own reason |
 | Saved → Applied | The request chooses a resume: the base resume, or an approved tailored resume for this application. Choosing the base resume saves a snapshot of it, and the snapshot becomes the submitted resume |
 
 `POST /applications/{id}/apply` is the only endpoint that performs Saved → Applied. It calls `ApplicationService.apply()`, which calls `change_stage()` with the choice and resume id in `context`; the snapshot is created in the same transaction (see Marking an application as applied). The generic stage endpoint rejects that transition with 409, because it passes no choice and the first guard refuses.
@@ -125,8 +137,8 @@ The detail page shows three workflow steps: posting analysis, tailored resume, m
 
 | Step | done | skipped | locked | current | otherwise |
 | --- | --- | --- | --- | --- | --- |
-| 1 Posting analysis | an approved analysis exists | left Saved without one | never | stage is Saved and none is approved | never |
-| 2 Tailored resume | an approved tailored resume exists | left Saved without one | no approved analysis | an approved analysis exists and no approved tailored resume | never |
+| 1 Posting analysis | an approved analysis exists | left Saved without one, or a tailored resume was approved without one | never | stage is Saved and there is no analysis, or the newest was rejected | available: the newest is a draft, which the resume approval covers |
+| 2 Tailored resume | an approved tailored resume exists | left Saved without one | no usable analysis | a usable analysis exists and no approved tailored resume | never |
 | 3 Mark as applied | left Saved with a submitted resume | left Saved without one (withdrawn) | no base resume exists | stage is Saved and an approved tailored resume exists | available |
 
 At most one step is current. An application withdrawn from Saved shows no applied date and is never shown as applied.
@@ -172,7 +184,10 @@ sequenceDiagram
   - `ai/prompts/posting_analysis.py`: prompt `posting_analysis` v1. It wraps the posting in `<posting>` tags, tells the model to treat it as data and neutralises any `</posting>` inside the text.
   - `ai/prompts/tailor_resume.py`: prompt `tailor_resume` v1. Its user text wraps `<base_resume>`, `<posting>`, `<keywords>` and `<examples>`, and the examples block is always there, empty when retrieval (feature 12) finds nothing. `ai/schemas.py` also holds `TailoredResume` and `Experience`.
   - `ai/prompts/tailor_resume_v2.py`: prompt `tailor_resume` v2 (feature 17). The same inputs and `render()` as v1, with a system text that adds three rules: keep every base-resume term that matches a keyword, use a keyword's exact words only where the base resume has them, and do not work out numbers. **The app does not use it.** Only the eval does (`--prompts v2`), to measure it, and an architecture test fails if anything in `app/` outside the prompt package references it. Making it the app's prompt is a deliberate change to the default in `tailor()`.
-  - `services/generation.py`: `analyze()`, the pure function that makes the call and normalises the result, and `tailor()`, which makes one call, with the retrieved examples in the prompt and their resume ids logged, and returns the validated `TailoredResume`. `tailor()` takes an optional `prompt` module that defaults to v1. The services never pass it, so the app runs `posting_analysis` v1 and `tailor_resume` v1, fixed by these imports; there is no setting that selects a version.
+  - `ai/prompts/tailor_resume_v3.py`: prompt `tailor_resume` v3. v1 plus one rule: never say what the candidate lacks, even when an example resume does. The eval fails a draft that does.
+  - `ai/prompts/tailor_resume_v4.py`: prompt `tailor_resume` v4. v3 plus one rule: a job title is one unbroken piece of the base resume, and a contract or agency note becomes that job's first bullet.
+  - `ai/prompts/tailor_resume_v5.py`: prompt `tailor_resume` v5, **the one the app runs**. v4 plus one rule: a keyword the base resume already contains keeps its exact form.
+  - `services/generation.py`: `analyze()`, the pure function that makes the call and normalises the result, and `tailor()`, which makes one call, with the retrieved examples in the prompt and their resume ids logged, and returns the validated `TailoredResume`. `tailor()` takes an optional `prompt` module that defaults to v5. The services never pass it, so the app runs `posting_analysis` v1 (v2 for paste intake) and `tailor_resume` v5, fixed by these imports; there is no setting that selects a version.
 - The wrapper writes one row per call to a log sink, including failures (API error, refusal, truncated output, validation error). The app's sink writes `ai_calls` and commits in its own transaction, so the row survives a rollback in the caller. The eval passes an in-memory sink.
 - `AIClient` returns the validated output and the `ai_call_id`, so artifacts can store the foreign key.
 - The model name and API key come from environment variables and never reach the frontend.
@@ -224,7 +239,7 @@ One editable Markdown document, stored as the `resumes` row with no application 
 | `services/tailoring.py` | `TailoredResumeService`: `run()` (load the application, run the `start_tailoring` guards, take the lock, `tailor()`, render, `check()`, save with the flags, commit; rolls back on any failure) and `list_for_application()`. Both return `TailoredDraft(resume, flags)`, where `flags` are the current flags. |
 | `services/generation.py` | `tailor()`, the pure function that makes the call. It touches no database. |
 | `services/rendering.py` | `render_tailored_markdown(base, tailored)`, pure. It splits the base resume by headings, replaces the Summary, Experience and Skills sections and copies everything else through. |
-| `services/transitions.py` | The two guards, registered under `"start_tailoring"`. `GuardContext` carries `approved_analysis`, `base_resume` and `chosen_resume`. Feature 11 registers two more under `(SAVED, APPLIED)`. |
+| `services/transitions.py` | The two guards, registered under `"start_tailoring"`. `GuardContext` carries `analysis`, `base_resume` and `chosen_resume`. Feature 11 registers two more under `(SAVED, APPLIED)`. |
 | `repositories/resumes.py` | `add_draft()` (flush only) and `list_tailored_for_application()`, which uses the "tailored" predicate (application set, `ai_call_id` not null). |
 | `repositories/posting_analyses.py` | `get_latest_approved()`, the query behind the analysis guard. |
 | `models/resume.py` | The new `ai_call_id`, `content_json`, `draft_markdown` and `guardrail_flags` columns, and an `ai_call` relationship that supplies the prompt version. |

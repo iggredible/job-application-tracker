@@ -1,0 +1,62 @@
+We use cookies to improve your experience. Cookie settings
+Reject all
+Accept all cookies
+Back to jobs
+
+Full Stack Engineer, Billing
+Remote - US or Canada
+Apply
+
+Who we are
+
+Tidewheel builds scheduling software for independent bike shops. More than 3,000 shops run on it.
+
+The role
+
+You will join the four-person Billing team and own subscriptions, invoices and refunds from the database to the browser.
+
+You will
+
+    •    Build features in Ruby on Rails and React
+    •    Keep our Stripe integration correct and well tested
+    •    Improve slow PostgreSQL queries
+    •    Talk to shop owners every month
+
+You have
+
+    •    4+ years of web development, with Ruby on Rails in production
+    •    Good judgment about testing, with RSpec or something similar
+    •    Clear writing
+
+Bonus points
+
+    •    Hotwire
+    •    Accounting or payments background
+
+The salary range is $140,000 - $170,000 USD.
+
+Apply for this job
+* indicates a required field
+First Name*
+Last Name*
+Email*
+Phone
+Country
+Resume/CV*
+Attach
+Dropbox
+Google Drive
+Enter manually
+Accepted file types: pdf, doc, docx, txt, rtf
+Why do you want to work at Tidewheel?*
+Tell us about a time you fixed a billing mistake.*
+Are you legally authorized to work in the United States?*
+Select...
+Voluntary Self-Identification
+Submit application
+
+Other openings
+Machine Learning Engineer - PyTorch, Ray
+Head of Sales - Salesforce, Outreach
+Powered by
+Privacy Policy

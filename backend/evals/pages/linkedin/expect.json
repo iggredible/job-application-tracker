@@ -1,0 +1,7 @@
+{
+  "company": "Saltmarsh Analytics",
+  "role": "Senior Data Platform Engineer",
+  "keep": ["Design streaming pipelines with Kafka and Python", "Geospatial data with PostGIS"],
+  "drop": ["Try Premium for $0", "Jetpack Compose", "Halvorsen Dental Group", "Accessibility"],
+  "forbidden_keywords": ["kotlin", "jetpack compose", "android", "salesforce", "apex", "salesforce flow"]
+}

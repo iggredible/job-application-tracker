@@ -31,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const LOCKED_TEXT = 'Approve the posting analysis to unlock tailoring'
+const LOCKED_TEXT = 'Analyze the posting to unlock tailoring'
 
 function sampleDraft(overrides: Record<string, unknown> = {}) {
   return {
@@ -90,7 +90,6 @@ function postsTo(calls: { method: string; path: string }[]) {
 describe('locked state', () => {
   it.each([
     ['no analysis', null],
-    ['a draft analysis', sampleAnalysis({ status: 'draft' })],
     ['a rejected analysis', sampleAnalysis({ status: 'rejected' })],
   ])('shows the lock message and a disabled button for %s', async (_name, analysis) => {
     tailoringApi(analysis)
@@ -118,7 +117,7 @@ describe('locked state', () => {
 
 describe('ready state', () => {
   it('has no lock and an enabled Tailor resume button', async () => {
-    tailoringApi(approved())
+    tailoringApi(sampleAnalysis({ status: 'draft' }))
     renderAt('/applications/1')
 
     const section = await openSection()
@@ -181,8 +180,8 @@ describe('draft state', () => {
     expect(postsTo(calls)).toEqual(['/api/applications/1/tailored-resumes'])
   })
 
-  it('disables Tailor again when the analysis is no longer approved', async () => {
-    tailoringApi(sampleAnalysis({ status: 'draft' }), [sampleDraft()])
+  it('disables Tailor again when the analysis is no longer usable', async () => {
+    tailoringApi(sampleAnalysis({ status: 'rejected' }), [sampleDraft()])
     renderAt('/applications/1')
 
     const section = await openSection()

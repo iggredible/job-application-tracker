@@ -1,0 +1,55 @@
+Skip to main content
+Careers at Orrin Valley Health
+Sign In
+Search for Jobs
+Introduce Yourself
+English
+
+Site Reliability Engineer II page is loaded
+Site Reliability Engineer II
+Apply
+locations
+Madison, WI
+Milwaukee, WI
+time type
+Full time
+posted on
+Posted 6 Days Ago
+job requisition id
+R-0048213
+
+Job Description:
+
+Orrin Valley Health runs 14 hospitals and 200 clinics. The Reliability team keeps patient-facing systems available around the clock.
+
+Primary Responsibilities:
+Operate Kubernetes clusters on Microsoft Azure
+Automate infrastructure with Terraform and Ansible
+Define service level objectives and run incident reviews
+Share an on-call rotation of one week in six
+
+Required Qualifications:
+3 years of experience operating Linux systems
+Hands-on experience with Kubernetes and Terraform
+Scripting in Python or Bash
+
+Preferred Qualifications:
+Prometheus and Grafana
+Experience in a regulated industry
+
+Orrin Valley Health is an equal opportunity employer.
+
+Similar Jobs (3)
+Epic Clinical Analyst
+locations
+Madison, WI
+Epic Hyperspace, HL7
+Senior .NET Developer
+locations
+Remote
+C#, SQL Server
+About Us
+At Orrin Valley Health, people come first.
+Read More
+Follow Us
+© 2026 Workday, Inc. All rights reserved.

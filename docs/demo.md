@@ -27,17 +27,19 @@ You see 40 applications, a count per stage (Saved 4, Applied 11, Screening 1, In
 
 ## 3. Open an application with nothing done yet
 
-Click **Cobaltine Labs**, Senior Data Engineer (Saved, the seventh row). The step strip shows step 1, Posting analysis, as current. Step 2 is locked ("Locked until the analysis is approved") and the Tailored resume section is dashed with its button disabled. This is the guard: tailoring needs an approved analysis.
+Click **Cobaltine Labs**, Senior Data Engineer (Saved, the seventh row). The step strip shows step 1, Posting analysis, as current. Step 2 is locked ("Locked until the posting is analyzed") and the Tailored resume section is dashed with its button disabled. This is the guard: tailoring needs an analysis.
+
+To do steps 3 to 5 in one go, paste a whole job page into **Create resume from a job page** on the Applications page instead. The draft starts by itself, and approving it approves the analysis too.
 
 ## 4. Analyze the posting
 
-Click **Analyze**. After a few seconds the Posting analysis card shows a **Draft** badge and "Prompt v1", the requirements as a must-have list, the keywords, and keyword coverage of the base resume: in the checked run, 47% (7 of 15), with the covered and the missing keywords listed. Nothing uses the analysis yet. Check it against the posting on the left, then click **Approve**. Step 1 turns green and the Tailored resume section unlocks.
+Click **Analyze**. After a few seconds the Posting analysis card shows a **Draft** badge and "Prompt v1", the requirements as a must-have list, the keywords, and keyword coverage of the base resume: in the checked run, 47% (7 of 15), with the covered and the missing keywords listed. The Tailored resume section unlocks. Check the analysis against the posting on the left. You can click **Approve** now, or leave it: approving the resume approves it too.
 
 ## 5. Tailor the resume and read the guardrail
 
 Click **Tailor resume**. When the draft arrives you see:
 
-- a **Draft** badge, "Prompt v1" and "3 past examples used". Retrieval found up to three approved resumes among the seeded ones, and their ids are logged on the call.
+- a **Draft** badge, "Prompt v5" and "3 past examples used". Retrieval found up to three approved resumes among the seeded ones, and their ids are logged on the call.
 - a yellow box listing what the draft contains that the base resume does not. In the checked run it was one thing, Keyword "monitoring". This is the deterministic guardrail: the model's output is compared with the base resume, and employers, titles, dates, numbers, skills and posting keywords that are not there are flagged. A flag never blocks approval and is never fixed for you.
 - the base resume (read-only) and the draft (editable) side by side, and the coverage line, here 47% to 53%.
 
@@ -58,7 +60,7 @@ psql job_tracker -c "select type, from_stage, to_stage from timeline_events wher
 
 ## 7. Insights
 
-Open **Insights**. The Applied tile has gone up by one, and the AI performance table now has separate rows for your two real calls (model `claude-sonnet-5-5`, prompt `v1`, one call each, with their cost and latency, and a flag count of 1.0 for the tailored draft) next to the seeded rows (model `seed`). Every number is calculated from `timeline_events` and `ai_calls` when the page loads; nothing is stored.
+Open **Insights**. The Applied tile has gone up by one, and the AI performance table now has separate rows for your two real calls (model `claude-sonnet-5-5`, prompt `v1` for the analysis and `v5` for the tailoring, one call each, with their cost and latency, and a flag count of 1.0 for the tailored draft) next to the seeded rows (model `seed`). Every number is calculated from `timeline_events` and `ai_calls` when the page loads; nothing is stored.
 
 The seeded rows include a `v2` prompt that never ran. It exists to make the table readable. The real `v2` tailoring prompt is only used by the eval (see `docs/AI_WORKFLOW.md`).
 

@@ -4,36 +4,52 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no numbered spec). Built, tested and the Insights labels checked in the browser (2026-12-23).
+In progress: 19 Paste Intake (`docs/features/19-paste-intake-spec.md`). Built and tested. The evals against the real model have not been run.
 
 ## Goals
 
 <!-- What the spec requires, as bullets. -->
 
-- `make bullets JD=path` writes bullets from the base resume and retrieved stories, saved as a draft.
-- `make approve ID=...` and `make reject ID=...` decide it.
-- `make eval-facts` checks that each bullet traces to its sources, on the three postings in `backend/evals/jds/`.
+- Paste a messy job page, click once, and get a tailored draft to review.
+- One approval covers the resume and the analysis behind it.
+- `make eval-intake` checks the page reading on three made-up pages.
 
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
 
-- 2 to 6 bullets per job, at most 10 in total (the user's change to the PRD's 4 to 6).
-- A disagreement citing an unknown id is still asked, marked unverified.
-- A source from another job is dropped and flagged like an invented one, so each story and bullet keeps its employer.
-- A story with no employer on the resume is not sent to the model, and its title is printed.
-- The fact check reads the model's bullets before the app drops unknown ids.
-- The fact-check eval searches the sample stories in memory with the seed resume, so no real story reaches `evals/results/`.
-- A posting can list forbidden skills in `evals/jds/forbidden_skills.json` (approved addition to the four rules).
-- The fact check does not see employers that no source names, or a disputed fact reworded without its numbers.
+- The model returns line numbers and code copies the lines, so the posting is never reworded and the call stays short.
+- A company or role that is not on the page is treated as missing, so an invented one is never saved.
+- A newest analysis that was rejected blocks tailoring, even when an older draft exists.
+- The intake eval is its own command, so `make eval` results stay comparable with earlier ones.
 
 ## Notes
 
 <!-- Constraints, references and anything the next session needs. -->
 
-- Migration `0014` must be applied to the dev database (`cd backend && uv run alembic upgrade head`).
-- Not yet run against the real model.
-- `make eval-facts` passed 3 of 3 on 2026-12-23 (claude-sonnet-5-5).
+- To do by hand, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
+- Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
+
+## Tailoring prompt v3 (2026-12-29)
+
+A fix outside the feature specs, on `fix/tailor-no-missing-skills`. v1 drafts ended the summary with "Does not list direct experience with ...".
+
+- The app now runs `tailor_resume` v3: v1 plus one rule. The eval also fails a draft that says what the candidate lacks.
+- `make eval`: v3 3 of 4, v1 3 of 4; `frontend-react` drops coverage on both. The fixtures did not reproduce the sentence.
+- Replay of the failing case, 3 runs each: v1 wrote the sentence 3 times, v3 none.
+- v3 wrote "(Contract via TEKsystems)" into one job title, which the guardrail flagged. The app now runs v4, which keeps a title as one unbroken piece of the base resume and gives such a note as a bullet. `make eval`: 3 of 4, same failure as before. Replay, 3 runs: no flags, note kept.
+- Open: drafts drop some skills and the "Earlier" line.
+- Approved drafts from v1 that hold the sentence (resume 49 in the dev database) can still be retrieved as examples.
+
+## Keyword wording (tailor_resume v5)
+
+A fix outside the feature specs, on `fix/tailor-keep-keyword-wording`. The eval's `frontend-react` lost coverage because drafts turned "accessibility" into "accessible", which whole-word matching does not count.
+
+- The app now runs `tailor_resume` v5: v4 plus one rule to keep the base resume's keyword wording.
+- `frontend-react` passed 11 of 18 runs on v5 and 0 of 5 on v4. It is better, not fixed.
+- No unsupported-skill flags in 13 full runs on v5. The other three fixtures passed.
+- Rejected wording: "every keyword must appear" passed 10 of 10 but added skills the resume lacks in 2 drafts. Adding "never a reason to add a skill" to it dropped `frontend-react` to 1 of 10.
+- Open: a deterministic check that lists keywords a draft lost would catch the remaining cases.
 
 ## History
 
@@ -58,3 +74,4 @@ In progress: storybank bullets (PRD `.claude/prds/one-day-rag-slice.html`, no nu
 - 17 README and AI Workflow Write-Up (2026-11-19): README, architecture and demo docs, the AI workflow write-up and a measured `tailor_resume` v2 prompt that only the eval uses, with the demo verified on a clean checkout.
 - 09a Guardrail Markdown Fix (2026-11-20): `_normalize()` removes `**` before the guardrail compares text, so a partly bold employer, title or skill in the base resume is found; stored flags do not change.
 - 18.1 pgvector Setup (2026-12-04): pgvector and voyageai dependencies, migration 0011 enabling the `vector` extension, the `pgvector/pgvector:pg16` CI image, Voyage settings, a `make setup` check for the extension, and tests for the extension and for `voyageai` imports only in `app/ai/`.
+- Storybank bullets (2026-12-23): `make bullets`, `make approve` and `make reject` write and decide resume bullets from the base resume and retrieved stories, and `make eval-facts` checks that each bullet traces to its sources (3 of 3 passed).

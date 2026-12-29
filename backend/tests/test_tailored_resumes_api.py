@@ -130,7 +130,7 @@ def test_post_makes_one_ai_call_and_saves_a_draft(
     body = response.json()
     assert body["application_id"] == application_id
     assert body["status"] == "draft"
-    assert body["prompt_version"] == "v1"
+    assert body["prompt_version"] == "v5"
     assert body["created_at"]
     assert body["content_markdown"] == render_tailored_markdown(BASE, TAILORED)
     assert len(ready.calls) == 1
@@ -163,7 +163,7 @@ def test_post_saves_the_json_both_markdowns_the_status_and_the_ai_call_id(
     assert resume.status == "draft"
     assert (call.application_id, call.prompt_version, call.schema_valid) == (
         application_id,
-        "v1",
+        "v5",
         True,
     )
 
@@ -215,17 +215,33 @@ def test_post_without_any_analysis_is_409_with_the_reason_and_calls_no_ai(
     response = client.post(f"/applications/{application_id}/tailored-resumes")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "The posting analysis must be approved before tailoring."}
+    assert response.json() == {
+        "detail": "Tailoring needs a posting analysis that was not rejected."
+    }
     assert fake.calls == []
     assert count(test_engine, "ai_calls") == 0
     assert count(test_engine, "resumes", "application_id IS NOT NULL") == 0
 
 
-@pytest.mark.parametrize("decision", [None, "reject"])
-def test_post_with_only_a_draft_or_rejected_analysis_is_409(
-    client: TestClient, db_sink: DatabaseLogSink, application_id: int, decision: str | None
+def test_post_with_a_draft_analysis_tailors_from_it(
+    client: TestClient, db_sink: DatabaseLogSink, application_id: int
 ) -> None:
-    make_analysis(client, db_sink, application_id, keywords=["go"], decision=decision)
+    make_analysis(client, db_sink, application_id, keywords=["go"], decision=None)
+    save_base(client)
+    fake = FakeAIClient(db_sink, output=TAILORED)
+    use_ai(fake)
+
+    tailor(client, application_id)
+
+    assert "- go" in fake.calls[0]["prompt"].user
+    # Tailoring decides nothing: the analysis is still the user's to approve.
+    assert client.get(f"/applications/{application_id}/analysis").json()["status"] == "draft"
+
+
+def test_post_with_only_a_rejected_analysis_is_409(
+    client: TestClient, db_sink: DatabaseLogSink, application_id: int
+) -> None:
+    make_analysis(client, db_sink, application_id, keywords=["go"], decision="reject")
     save_base(client)
     fake = FakeAIClient(db_sink, output=TAILORED)
     use_ai(fake)
@@ -233,7 +249,7 @@ def test_post_with_only_a_draft_or_rejected_analysis_is_409(
     response = client.post(f"/applications/{application_id}/tailored-resumes")
 
     assert response.status_code == 409
-    assert "approved" in response.json()["detail"]
+    assert "rejected" in response.json()["detail"]
     assert fake.calls == []
 
 
@@ -390,7 +406,7 @@ def test_get_lists_the_drafts_newest_first_with_status_prompt_version_and_date(
     derived = {"outcome", "displayed"}
     stable = [{k: v for k, v in r.items() if k not in derived} for r in response.json()]
     assert stable == [{k: v for k, v in r.items() if k not in derived} for r in (second, first)]
-    assert [(r["status"], r["prompt_version"]) for r in response.json()] == [("draft", "v1")] * 2
+    assert [(r["status"], r["prompt_version"]) for r in response.json()] == [("draft", "v5")] * 2
     assert response.json()[0]["created_at"] > response.json()[1]["created_at"]
 
 
@@ -585,7 +601,7 @@ def test_post_puts_a_past_approved_resume_in_the_examples_section(
     assert "style and emphasis only" in examples
     assert "Example 1 (posting keywords: ruby on rails, postgresql)" in examples
     assert PAST_MARKDOWN in examples
-    assert ready.calls[0]["prompt"].version == "v1"
+    assert ready.calls[0]["prompt"].version == "v5"
 
 
 def test_post_logs_the_example_resume_ids_on_the_call(

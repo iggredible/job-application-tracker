@@ -561,3 +561,88 @@ def test_the_approval_date_is_returned_with_the_list(
     [resume] = listing(client, draft["application_id"])
 
     assert datetime.fromisoformat(resume["reviewed_at"]) == clock.now
+
+
+# --- one approval for the resume and the analysis behind it -------------------------------------
+
+
+def analysis_status(engine: Engine, analysis_id: int) -> str:
+    with engine.connect() as conn:
+        query = text("SELECT status FROM posting_analyses WHERE id = :id")
+        return conn.execute(query, {"id": analysis_id}).scalar_one()
+
+
+@pytest.fixture
+def from_draft_analysis(
+    client: TestClient, db_sink: DatabaseLogSink, application_id: int
+) -> tuple[int, int]:
+    """(analysis id, resume id): a draft resume written from a draft analysis."""
+    analysis_id = make_analysis(client, db_sink, application_id, keywords=KEYWORDS, decision=None)
+    save_base(client)
+    use_ai(FakeAIClient(db_sink, output=TAILORED))
+    return analysis_id, tailor(client, application_id)["id"]
+
+
+def test_approving_a_resume_approves_the_draft_analysis_behind_it(
+    client: TestClient, from_draft_analysis: tuple[int, int], application_id: int, clock: FakeClock
+) -> None:
+    _, resume_id = from_draft_analysis
+    clock.advance(minutes=2)
+
+    assert client.post(f"/resumes/{resume_id}/approve").status_code == 200
+
+    analysis = client.get(f"/applications/{application_id}/analysis").json()
+    assert analysis["status"] == "approved"
+    assert datetime.fromisoformat(analysis["reviewed_at"]) == clock.now
+    steps = client.get(f"/applications/{application_id}").json()["steps"]
+    assert [s["status"] for s in steps] == ["done", "done", "current"]
+
+
+def test_rejecting_a_resume_leaves_the_analysis_a_draft(
+    client: TestClient, from_draft_analysis: tuple[int, int], test_engine: Engine
+) -> None:
+    analysis_id, resume_id = from_draft_analysis
+
+    assert client.post(f"/resumes/{resume_id}/reject").status_code == 200
+
+    assert analysis_status(test_engine, analysis_id) == "draft"
+
+
+def test_an_analysis_made_after_the_resume_is_not_approved_with_it(
+    client: TestClient,
+    db_sink: DatabaseLogSink,
+    from_draft_analysis: tuple[int, int],
+    application_id: int,
+    test_engine: Engine,
+    clock: FakeClock,
+) -> None:
+    analysis_id, resume_id = from_draft_analysis
+    clock.advance(minutes=2)
+    later = make_analysis(client, db_sink, application_id, keywords=["react"], decision=None)
+
+    assert client.post(f"/resumes/{resume_id}/approve").status_code == 200
+
+    assert analysis_status(test_engine, analysis_id) == "approved"
+    assert analysis_status(test_engine, later) == "draft"
+
+
+def test_an_analysis_the_user_rejected_stays_rejected(
+    client: TestClient, from_draft_analysis: tuple[int, int], test_engine: Engine
+) -> None:
+    analysis_id, resume_id = from_draft_analysis
+    assert client.post(f"/analyses/{analysis_id}/reject").status_code == 200
+
+    assert client.post(f"/resumes/{resume_id}/approve").status_code == 200
+
+    assert analysis_status(test_engine, analysis_id) == "rejected"
+
+
+def test_a_refused_approval_does_not_touch_the_analysis(
+    client: TestClient, from_draft_analysis: tuple[int, int], test_engine: Engine
+) -> None:
+    analysis_id, resume_id = from_draft_analysis
+    client.post(f"/resumes/{resume_id}/reject")
+
+    assert client.post(f"/resumes/{resume_id}/approve").status_code == 409
+
+    assert analysis_status(test_engine, analysis_id) == "draft"

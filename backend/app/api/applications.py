@@ -49,7 +49,7 @@ def get_service(
     )
 
 
-def _read(view: ApplicationView) -> ApplicationRead:
+def read_application(view: ApplicationView) -> ApplicationRead:
     submitted = view.submitted_resume
     return ApplicationRead(
         **ApplicationFields.model_validate(view.application).model_dump(),
@@ -67,6 +67,7 @@ def _read(view: ApplicationView) -> ApplicationRead:
         applied_at=view.applied_at,
         stage_change_hint=view.stage_change_hint,
         steps=[WorkflowStepRead(key=s.key, status=s.status, text=s.text) for s in view.steps],
+        needs_details=view.needs_details,
     )
 
 
@@ -78,7 +79,7 @@ def _not_found() -> HTTPException:
 def create_application(
     data: ApplicationCreate, service: ApplicationService = Depends(get_service)
 ) -> ApplicationRead:
-    return _read(service.create(data))
+    return read_application(service.create(data))
 
 
 @router.get("", response_model=ApplicationList)
@@ -87,7 +88,7 @@ def list_applications(
 ) -> ApplicationList:
     listing = service.list(stage)
     return ApplicationList(
-        items=[_read(view) for view in listing.items],
+        items=[read_application(view) for view in listing.items],
         counts_by_stage=listing.counts_by_stage,
         stale_count=listing.stale_count,
     )
@@ -98,7 +99,7 @@ def get_application(
     application_id: int, service: ApplicationService = Depends(get_service)
 ) -> ApplicationRead:
     try:
-        return _read(service.get(application_id))
+        return read_application(service.get(application_id))
     except ApplicationNotFound:
         raise _not_found() from None
 
@@ -110,7 +111,7 @@ def update_application(
     service: ApplicationService = Depends(get_service),
 ) -> ApplicationRead:
     try:
-        return _read(service.update(application_id, data))
+        return read_application(service.update(application_id, data))
     except ApplicationNotFound:
         raise _not_found() from None
 
@@ -126,7 +127,7 @@ def change_stage(
     service: ApplicationService = Depends(get_service),
 ) -> ApplicationRead:
     try:
-        return _read(service.change_stage(application_id, data.to_stage))
+        return read_application(service.change_stage(application_id, data.to_stage))
     except ApplicationNotFound:
         raise _not_found() from None
     except InvalidTransition as error:
@@ -162,7 +163,7 @@ def apply(
     """Move a Saved application to Applied, recording the resume that was sent: the base resume
     (a snapshot of it is saved) or an approved tailored resume. The only way to apply."""
     try:
-        return _read(service.apply(application_id, data.choice, data.resume_id))
+        return read_application(service.apply(application_id, data.choice, data.resume_id))
     except ApplicationNotFound:
         raise _not_found() from None
     except InvalidTransition as error:

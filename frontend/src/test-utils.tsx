@@ -132,7 +132,7 @@ type StepSpec = [status: string, text: string]
  * application with a base resume: analysis current, tailoring locked, apply available. */
 export function sampleSteps(
   analysis: StepSpec = ['current', 'Analyze the posting'],
-  tailored: StepSpec = ['locked', 'Locked until the analysis is approved'],
+  tailored: StepSpec = ['locked', 'Locked until the posting is analyzed'],
   apply: StepSpec = ['available', 'Pick the resume you sent'],
 ) {
   return [
@@ -176,6 +176,7 @@ export function sampleApplication(overrides: Record<string, unknown> = {}) {
     applied_at: null,
     stage_change_hint: 'Apply in step 3 below',
     steps: sampleSteps(),
+    needs_details: false,
     ...overrides,
   }
 }

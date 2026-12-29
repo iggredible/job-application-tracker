@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.ai.types import AIClient
@@ -25,6 +26,16 @@ class AnalysisView:
 
     analysis: PostingAnalysis
     prompt_version: str
+
+
+def analysis_for_tailoring(analyses: Sequence[PostingAnalysis]) -> PostingAnalysis | None:
+    """The analysis a tailored resume is written from: the latest approved one, else the newest
+    when it is a draft. `analyses` is newest first. A newest one that was rejected means the user
+    said no, so an older draft does not stand in for it."""
+    approved = next((a for a in analyses if a.status is ReviewStatus.APPROVED), None)
+    if approved is not None:
+        return approved
+    return analyses[0] if analyses and analyses[0].status is ReviewStatus.DRAFT else None
 
 
 class PostingAnalysisService:

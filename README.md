@@ -3,6 +3,7 @@
 Tracks job applications through a hiring pipeline, analyzes postings, and tailors a base resume with AI. A person approves every AI output.
 
 - **Track.** One list of applications, an enforced stage pipeline (Saved, Applied, Screening, Interviewing, Offer, Accepted, Rejected, Withdrawn) and an append-only timeline for each.
+- **Paste.** Copy a whole job page, menus and all, and click once. The AI finds the company, the role and the posting, and a tailored draft starts by itself. One approval covers the draft and the analysis behind it.
 - **Analyze.** The AI reads a pasted job posting and returns requirements and keywords. Code measures how many keywords the base resume already covers.
 - **Tailor.** The AI rewrites the base resume for one posting. A deterministic guardrail flags any employer, title, date, number, skill or keyword that the base resume does not contain. The user edits the draft, then approves or rejects it.
 - **Measure.** An Insights page shows the funnel, time in stage, response rates and how each prompt version performs, all calculated from the event logs.
@@ -37,6 +38,7 @@ make seed    # fill an empty dev database with about 40 fictional applications (
 make test    # backend and frontend tests
 make lint    # backend and frontend lint
 make eval    # run the prompt eval against the real model (costs money, run by hand)
+make eval-intake   # check that the posting is found in messy pasted pages (costs money, run by hand)
 ```
 
 `make setup` copies `.env.example` to `.env` if there is no `.env`. Put `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` there; `.env` is not committed. Analyzing and tailoring need them. Everything else, including `make seed` and `make test`, works without them, and no test makes a network call.

@@ -7,6 +7,7 @@ from app.api import (
     applications,
     coverage,
     health,
+    intake,
     metrics,
     resume,
     resumes,
@@ -22,6 +23,7 @@ app = FastAPI(title="Job Application Tracker")
 app.add_middleware(RequestLoggingMiddleware)
 app.include_router(health.router)
 app.include_router(applications.router)
+app.include_router(intake.router)
 app.include_router(resume.router)
 app.include_router(analysis.router)
 app.include_router(coverage.router)
