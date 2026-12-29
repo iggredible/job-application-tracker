@@ -2,13 +2,15 @@
 
     make eval                      (or: cd backend && uv run python -m evals.run)
     make eval ARGS=--prompts=v2    (measure the v2 tailoring prompt; the default is v1)
+    make eval ARGS=--analysis=v2   (measure the v2 analysis prompt, the one paste intake runs)
 
 Run it by hand when a prompt or the model changes. It costs money and the model's output varies
 between runs, so it never runs in CI. It needs ANTHROPIC_API_KEY and ANTHROPIC_MODEL (see .env).
 
-For each fixture it calls `analyze()`, then `tailor()` with no examples (retrieval is off, so runs
-compare), and scores the draft. Calls are logged to an in-memory sink: this module never opens a
-database session. Exit code: 0 all fixtures passed, 1 any failed, 2 not configured or a bad fixture.
+For each fixture it calls `analyze()` (or `read_page()` for the v2 analysis), then `tailor()` with
+no examples (retrieval is off, so runs compare), and scores the draft. Calls are logged to an
+in-memory sink: this module never opens a database session. Exit code: 0 all fixtures passed,
+1 any failed, 2 not configured or a bad fixture.
 """
 
 import argparse
@@ -20,11 +22,18 @@ from decimal import Decimal
 from pathlib import Path
 
 from app.ai.client import AnthropicAIClient
-from app.ai.prompts import PromptModule, posting_analysis, tailor_resume, tailor_resume_v2
+from app.ai.prompts import (
+    PromptModule,
+    posting_analysis,
+    posting_analysis_v2,
+    tailor_resume,
+    tailor_resume_v2,
+)
 from app.ai.sinks import InMemoryLogSink
 from app.ai.types import AIClient, AIConfigurationError, AIError, LogSink
 from app.core.config import get_settings
-from app.services.generation import analyze, tailor
+from app.services.generation import analyze, read_page, tailor
+from app.services.intake import posting_from
 from evals.fixtures import FIXTURES_DIR, Fixture, FixtureError, load_fixtures
 from evals.report import FixtureRun, format_table, results_file_name, to_result_json
 from evals.scoring import score_error, score_fixture
@@ -32,8 +41,10 @@ from evals.scoring import score_error, score_fixture
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 # The tailoring prompt to measure, by name. v1 is what the app runs, so it is the default. The
-# analysis prompt stays v1 for every choice, so a difference between runs comes from tailoring.
+# analysis prompt is picked on its own, so a difference between runs has one cause.
 TAILOR_PROMPTS: dict[str, PromptModule] = {"v1": tailor_resume, "v2": tailor_resume_v2}
+# v1 runs behind the Analyze button and v2 behind paste intake.
+ANALYSIS_PROMPTS: dict[str, PromptModule] = {"v1": posting_analysis, "v2": posting_analysis_v2}
 
 
 def build_client(sink: LogSink) -> AIClient:
@@ -41,20 +52,28 @@ def build_client(sink: LogSink) -> AIClient:
     return AnthropicAIClient.from_settings(get_settings(), sink)
 
 
+def read_posting(client: AIClient, text: str, analysis_prompt: PromptModule) -> tuple[str, list]:
+    """(the posting text to tailor from, its keywords), as the app gets them for this prompt."""
+    if analysis_prompt is posting_analysis_v2:
+        posting = posting_from(read_page(client, page_text=text).output, text)
+        return posting.posting_text, posting.keywords
+    return text, analyze(client, posting_text=text, application_id=None).output.keywords
+
+
 def run_fixture(
     client: AIClient,
     sink: InMemoryLogSink,
     fixture: Fixture,
     tailor_prompt: PromptModule = tailor_resume,
+    analysis_prompt: PromptModule = posting_analysis,
 ) -> FixtureRun:
     first_record = len(sink.records)
     try:
-        analysis = analyze(client, posting_text=fixture.posting_text, application_id=None)
-        keywords = analysis.output.keywords
+        posting_text, keywords = read_posting(client, fixture.posting_text, analysis_prompt)
         draft = tailor(
             client,
             base_resume=fixture.base_resume,
-            posting_text=fixture.posting_text,
+            posting_text=posting_text,
             keywords=keywords,
             application_id=None,
             prompt=tailor_prompt,
@@ -88,11 +107,17 @@ def main(
     results_dir: Path = RESULTS_DIR,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     prompts: str = "v1",
+    analysis: str = "v1",
 ) -> int:
     tailor_prompt = TAILOR_PROMPTS.get(prompts)
     if tailor_prompt is None:
         choices = ", ".join(TAILOR_PROMPTS)
         print(f"Cannot run the eval: unknown --prompts {prompts!r} (use {choices})")
+        return 2
+    analysis_prompt = ANALYSIS_PROMPTS.get(analysis)
+    if analysis_prompt is None:
+        choices = ", ".join(ANALYSIS_PROMPTS)
+        print(f"Cannot run the eval: unknown --analysis {analysis!r} (use {choices})")
         return 2
     sink = InMemoryLogSink()
     try:
@@ -102,10 +127,12 @@ def main(
         print(f"Cannot run the eval: {exc}")
         return 2
 
-    runs = [run_fixture(client, sink, fixture, tailor_prompt) for fixture in fixtures]
+    runs = [
+        run_fixture(client, sink, fixture, tailor_prompt, analysis_prompt) for fixture in fixtures
+    ]
 
     model = sink.records[0].model
-    analysis_version, tailor_version = posting_analysis.VERSION, tailor_prompt.VERSION
+    analysis_version, tailor_version = analysis_prompt.VERSION, tailor_prompt.VERSION
     versions = {"posting_analysis": analysis_version, "tailor_resume": tailor_version}
     print(f"Model: {model}")
     print(f"Prompts: posting_analysis {analysis_version}, tailor_resume {tailor_version}\n")
@@ -127,8 +154,15 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         default="v1",
         help="tailoring prompt version to measure: v1 (what the app runs, the default) or v2",
     )
+    parser.add_argument(
+        "--analysis",
+        default="v1",
+        help="analysis prompt version to measure: v1 (the Analyze button, the default) or v2 "
+        "(paste intake)",
+    )
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
-    sys.exit(main(prompts=parse_args(sys.argv[1:]).prompts))
+    args = parse_args(sys.argv[1:])
+    sys.exit(main(prompts=args.prompts, analysis=args.analysis))

@@ -1,0 +1,7 @@
+{
+  "company": "Tidewheel",
+  "role": "Full Stack Engineer, Billing",
+  "keep": ["Keep our Stripe integration correct and well tested", "Hotwire"],
+  "drop": ["Accept all cookies", "Accepted file types", "PyTorch", "Privacy Policy"],
+  "forbidden_keywords": ["pytorch", "ray", "salesforce", "outreach", "dropbox", "google drive"]
+}

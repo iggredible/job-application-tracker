@@ -1,0 +1,7 @@
+{
+  "company": "Orrin Valley Health",
+  "role": "Site Reliability Engineer II",
+  "keep": ["Operate Kubernetes clusters on Microsoft Azure", "Prometheus and Grafana"],
+  "drop": ["Introduce Yourself", "Epic Hyperspace", "Senior .NET Developer", "Follow Us"],
+  "forbidden_keywords": ["epic", "epic hyperspace", "hl7", ".net", "c#", "sql server", "workday"]
+}

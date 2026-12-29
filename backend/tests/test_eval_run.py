@@ -15,6 +15,7 @@ from pydantic import SecretStr
 from app.ai.schemas import (
     Experience,
     PostingAnalysisOutput,
+    PostingPageOutput,
     Requirement,
     RequirementCategory,
     TailoredResume,
@@ -85,6 +86,13 @@ class ScriptedClient:
             return FakeAIClient(self.sink, output=ANALYSIS).generate(
                 output_model=output_model, **kwargs
             )
+        if output_model is PostingPageOutput:
+            page = PostingPageOutput(
+                company=None, role=None, posting_lines=[], requirements=[], keywords=KEYWORDS
+            )
+            return FakeAIClient(self.sink, output=page).generate(
+                output_model=output_model, **kwargs
+            )
         self.tailor_versions.append(kwargs["prompt"].version)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, TailoredResume):
@@ -107,6 +115,7 @@ def run_eval(
     outcomes: list[TailoredResume | type[AIError]],
     names: list[str] | None = None,
     prompts: str | None = None,
+    analysis: str = "v1",
 ) -> tuple[int, ScriptedClient]:
     fixtures_dir = tmp_path / "fixtures"
     for name in names or ["a", "b"]:
@@ -123,6 +132,7 @@ def run_eval(
         fixtures_dir=fixtures_dir,
         results_dir=tmp_path / "results",
         now=lambda: datetime(2026, 11, 19, 15, 0, tzinfo=UTC),
+        analysis=analysis,
         **options,
     )
     return code, holder[0]
@@ -332,6 +342,19 @@ def test_prompts_v2_tailors_with_v2_and_keeps_the_analysis_at_v1(tmp_path: Path)
     data = json.loads(written.read_text())
     assert data["prompt_versions"] == {"posting_analysis": "v1", "tailor_resume": "v2"}
     assert [p.name for p in (tmp_path / "results").glob("*.json")] == [written.name]
+
+
+def test_analysis_v2_reads_the_posting_with_the_paste_intake_prompt(tmp_path: Path) -> None:
+    code, _ = run_eval(tmp_path, [tailored(), tailored()], analysis="v2")
+
+    assert code == 0
+    [path] = (tmp_path / "results").iterdir()
+    assert path.name.startswith("posting_analysis-v2_tailor_resume-v1_")
+
+
+def test_an_unknown_analysis_version_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    assert run.main(analysis="v9") == 2
+    assert "unknown --analysis" in capsys.readouterr().out
 
 
 def test_an_unknown_prompts_value_exits_2_and_calls_nothing(

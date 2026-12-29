@@ -1,0 +1,57 @@
+Skip to main content
+Home
+My Network
+Jobs
+Messaging
+Notifications
+Me
+Try Premium for $0
+Saltmarsh Analytics logo
+Share
+Show more options
+Senior Data Platform Engineer
+Saltmarsh Analytics · Portland, OR · Reposted 2 weeks ago · Over 100 people clicked apply
+Promoted by hirer · Actively reviewing applicants
+$165K/yr - $190K/yr
+Hybrid
+Full-time
+Easy Apply
+Save
+Use AI to assess how you fit
+Get AI-powered advice on this job and more exclusive features.
+About the job
+Saltmarsh Analytics measures coastal water quality for 90 public agencies. You will own the platform that ingests sensor readings and serves them to scientists.
+What you will do
+Design streaming pipelines with Kafka and Python
+Model time series data in PostgreSQL and TimescaleDB
+Set the standard for data quality checks and on-call
+What we need
+5+ years building data systems in production
+Strong Python and SQL
+Experience running Kafka
+Nice to have
+Rust
+Geospatial data with PostGIS
+… more
+Set alert for similar jobs
+People you can reach out to
+Marisol Vance and others in your network
+Meet the hiring team
+About the company
+Saltmarsh Analytics
+4,112 followers
+More jobs
+Lead Android Engineer
+Pebblecart
+Seattle, WA (On-site)
+Kotlin, Jetpack Compose
+Salesforce Administrator
+Halvorsen Dental Group
+Boise, ID (Remote)
+Apex, Salesforce Flow
+Looking for talent?
+Post a job
+About
+Accessibility
+Privacy & Terms
+LinkedIn Corporation © 2026
