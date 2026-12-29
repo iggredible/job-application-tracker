@@ -160,7 +160,7 @@ def test_tailor_makes_one_tailor_resume_call_and_logs_it() -> None:
     assert client.calls[0]["feature"] is AIFeature.TAILOR_RESUME
     assert client.calls[0]["output_model"] is TailoredResume
     record = sink.records[0]
-    assert (record.application_id, record.prompt_version) == (7, "v4")
+    assert (record.application_id, record.prompt_version) == (7, "v5")
     content = record.request_json["messages"][0]["content"]
     assert "<base_resume>\n## Skills\nRuby on Rails\n</base_resume>" in content
     assert "<posting>\nBuild services.\n</posting>" in content
@@ -210,7 +210,7 @@ def test_tailor_puts_the_examples_in_the_prompt_and_logs_their_resume_ids() -> N
     # The examples sit in their own section, apart from the base resume.
     assert content.index("<examples>") > content.index("</base_resume>")
     assert record.retrieved_example_ids == [4, 9]
-    assert record.prompt_version == "v4"  # filling the section is not a new prompt version
+    assert record.prompt_version == "v5"  # filling the section is not a new prompt version
 
 
 def test_tailor_uses_prompt_v1_unless_it_is_given_another() -> None:
@@ -224,7 +224,7 @@ def test_tailor_uses_prompt_v1_unless_it_is_given_another() -> None:
         application_id=7,
     )
 
-    assert sink.records[0].prompt_version == "v4"
+    assert sink.records[0].prompt_version == "v5"
     assert "keep every" not in sink.records[0].request_json["system"].lower()
 
 
