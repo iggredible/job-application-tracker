@@ -4,7 +4,7 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-Not started
+Planned
 
 ## Goals
 
@@ -69,6 +69,18 @@ The tailored resume uses the base resume plus the closest storybank stories, and
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
+
+- A skill named only by a given story is accepted in the skills list: the spec says it may be listed.
+- Search every story within the distance cutoff, filter by employer, then keep the closest 5, so other employers' stories do not use up the limit.
+- A fourth reason covers close stories that are all from employers not on the resume: none of the spec's three fits.
+- The prompt names stories `STORY-12`, not `S12`, so code can strip a leaked id without deleting "S3" the AWS service.
+- The eval's unrelated posting sits outside `evals/jds/`, because `make eval-facts` reads every file there.
+- `eval-stories` runs `analyze()` once per posting for keywords, and one v5 draft per posting for the coverage comparison.
+- "Written once" for `story_sources` is enforced by code, with no new database trigger.
+- v6 bullet rule (user's choice): a story and a bullet about the same achievement are merged, keeping the bullet's numbers.
+- v6 bullet rule (user's choice): a story bullet replaces an existing one only if clearly more relevant to the posting; otherwise it may be added.
+- No limit on bullets per job (user's choice): a job with 2 bullets may grow to 3 or 4.
+- `content_json` keeps the v6 output with bad story ids removed; the "From your stories" list is calculated from it on request.
 
 ## Notes
 
