@@ -3,8 +3,9 @@ from dataclasses import asdict
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.ai.embeddings import EmbeddingClient
 from app.ai.types import AIClient, AIError
-from app.api.ai import get_ai_client
+from app.api.ai import get_ai_client, get_story_embedder
 from app.api.applications import get_clock
 from app.core.clock import Clock
 from app.core.db import get_session
@@ -13,10 +14,17 @@ from app.repositories.examples import ExampleRepository
 from app.repositories.locks import GenerationLockRepository
 from app.repositories.posting_analyses import PostingAnalysisRepository
 from app.repositories.resumes import ResumeRepository
-from app.schemas.tailored_resume import GuardrailFlag, TailoredResumeRead
+from app.repositories.stories import StoryRepository
+from app.schemas.tailored_resume import (
+    GuardrailFlag,
+    StoryBulletRead,
+    TailoredResumeRead,
+    UsedStory,
+)
 from app.services.applications import ApplicationNotFound
 from app.services.resume_review import TailoredDraft
 from app.services.retrieval import FullTextRetriever
+from app.services.story_sources import StorySearch
 from app.services.tailoring import (
     TailoredResumeService,
     TailoringBlocked,
@@ -27,7 +35,9 @@ router = APIRouter(tags=["tailored resumes"])
 
 
 def get_service(
-    session: Session = Depends(get_session), clock: Clock = Depends(get_clock)
+    session: Session = Depends(get_session),
+    clock: Clock = Depends(get_clock),
+    embedder: EmbeddingClient | None = Depends(get_story_embedder),
 ) -> TailoredResumeService:
     return TailoredResumeService(
         ResumeRepository(session),
@@ -35,6 +45,7 @@ def get_service(
         ApplicationRepository(session),
         GenerationLockRepository(session),
         FullTextRetriever(ExampleRepository(session)),
+        StorySearch(StoryRepository(session), embedder),
         clock,
     )
 
@@ -53,6 +64,11 @@ def read_draft(draft: TailoredDraft) -> TailoredResumeRead:
         reviewed_at=resume.reviewed_at,
         outcome=draft.outcome,
         displayed=draft.displayed,
+        story_bullets=[
+            StoryBulletRead(bullet=line, stories=[UsedStory(**asdict(s)) for s in used])
+            for line, used in draft.story_bullets
+        ],
+        stories_note=draft.stories_note,
     )
 
 

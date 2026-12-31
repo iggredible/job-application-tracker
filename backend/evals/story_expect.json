@@ -1,0 +1,6 @@
+{
+  "payments_backend": { "uses": "Cutting API latency with a cache", "never": ["30%"] },
+  "release_engineering": { "uses": "Faster releases with Docker and GitHub Actions" },
+  "kubernetes_platform": {},
+  "veterinary_receptionist": { "no_story": true }
+}

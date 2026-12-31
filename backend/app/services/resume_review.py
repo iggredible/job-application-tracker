@@ -10,14 +10,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
+from app.ai.schemas import TailoredResumeWithStories
 from app.core.clock import Clock, utc_now
 from app.models import Resume, ReviewStatus
 from app.repositories.posting_analyses import PostingAnalysisRepository
 from app.repositories.resumes import ResumeRepository
 from app.services.analysis import analysis_for_tailoring
 from app.services.coverage import ApplicationCoverage, CoverageService
-from app.services.guardrail import Flag, current_flags
+from app.services.generation import GivenStory
+from app.services.guardrail import NO_SUPPORT, Flag, current_flags
 from app.services.review import NotReviewable, apply_decision
+from app.services.story_sources import StorySources, story_bullets, support_of
 
 
 class TailoredResumeNotFound(Exception):
@@ -85,6 +88,9 @@ class TailoredDraft:
     flags: list[Flag]
     outcome: Outcome
     displayed: bool
+    # The bullets still as generated that used a story, and why none was used.
+    story_bullets: list[tuple[str, list[GivenStory]]]
+    stories_note: str | None
 
 
 def present(
@@ -101,15 +107,23 @@ def present(
     drafts = []
     for position, resume in enumerate(resumes):
         stored = [Flag(**flag) for flag in resume.guardrail_flags]
+        sources = StorySources.from_json(resume.story_sources)
+        support, used = NO_SUPPORT, []
+        if sources.stories:
+            output = TailoredResumeWithStories.model_validate(resume.content_json)
+            support = support_of(output, sources.stories)
+            used = story_bullets(output, sources.stories, resume.content_markdown)
         flags = (
             stored
             if base is None
-            else current_flags(stored, resume.content_markdown, base.content_markdown, keywords)
+            else current_flags(
+                stored, resume.content_markdown, base.content_markdown, keywords, support
+            )
         )
         outcome = derive_outcome(
             resume.status, resume.draft_markdown, resume.content_markdown, position > 0
         )
-        drafts.append(TailoredDraft(resume, flags, outcome, resume is shown))
+        drafts.append(TailoredDraft(resume, flags, outcome, resume is shown, used, sources.note))
     return drafts
 
 

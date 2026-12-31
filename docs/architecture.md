@@ -24,7 +24,7 @@ Three tiers:
 
 The backend is the only part that talks to the database or the LLM.
 
-The database has the pgvector `vector` extension, enabled by migration 0011 for the evidence store (feature 18). No tables use it yet.
+The database has the pgvector `vector` extension, enabled by migration 0011 for the evidence store (feature 18). The `stories` table (migration 0012) stores embeddings with it.
 
 ## Backend layers
 
@@ -51,6 +51,7 @@ Request flow: `api/ -> services/ -> repositories/ -> models/`.
 | Cut the posting out, check that the company and role are on the page | Deterministic | `services/intake.py` |
 | Keyword coverage | Deterministic | `services/coverage.py` |
 | Retrieve past examples | Deterministic | `services/retrieval.py` |
+| Find stories for a tailored resume | Deterministic for given embeddings | `services/story_sources.py` |
 | Write a tailored resume | Non-deterministic (LLM) | `services/tailoring.py` via `ai/` |
 | Render structured output to Markdown | Deterministic | `services/rendering.py` |
 | Print a resume as a PDF | Deterministic | `services/resume_pdf.py` |
@@ -253,7 +254,9 @@ One editable Markdown document, stored as the `resumes` row with no application 
 | `repositories/posting_analyses.py` | `get_latest_approved()`, the query behind the analysis guard. |
 | `models/resume.py` | The new `ai_call_id`, `content_json`, `draft_markdown` and `guardrail_flags` columns, and an `ai_call` relationship that supplies the prompt version. |
 
-- One resume has exactly one AI call (`resumes.ai_call_id`). Tailoring again adds a row with its own call and leaves older drafts alone. A failed call is logged in `ai_calls` and saves no resume.
+- **Stories.** Resume tailoring uses the base resume first, then the stories found for the posting. After the lock, `StorySearch.find()` embeds the posting (10 second timeout), keeps the stories within the distance cutoff from employers on the base resume, at most 5. It never raises: with no saved story it makes no request, and a missing key or an error becomes a reason. With a story the call is `tailor_resume` v6 (`TailoredResumeWithStories`, each bullet naming its stories); without one it is v5 with the same request as before.
+- `clean()` drops ids the model was not given or that belong to another employer, and ids written into the text. `content_json` keeps that cleaned output. `resumes.story_sources` (migration 0015) keeps a copy of the stories given, or the reason for none, written once at creation; null for older drafts. The bullets listed under "From your stories" are calculated on request.
+- One resume has exactly one AI call (`resumes.ai_call_id`), besides the search's embedding call. Tailoring again adds a row with its own call and leaves older drafts alone. A failed call is logged in `ai_calls` and saves no resume.
 - The guards run before the lock and before any AI call, so a refused request costs nothing. Tailoring uses the latest approved analysis, even when a newer draft analysis exists.
 - The renderer treats a section as running from a matching heading to the next heading of the same or higher level, ignores headings inside code fences, keeps the base section when the model gives nothing for it, and adds a missing section after the header in the order Summary, Experience, Skills.
 - Migration 0007 adds the columns and a trigger that rejects any change to `draft_markdown` after insert, so the original draft is preserved for the edit ratio. Migration 0008 adds `guardrail_flags` (see Guardrail check).
@@ -285,6 +288,7 @@ Plain code, no AI. `services/guardrail.py` has two pure functions and a `Flag(fi
 | `check(tailored, base_text, keywords)` | Runs once, in `TailoredResumeService.run()`, on the model's structured output. The result is stored in `resumes.guardrail_flags` (JSONB, NOT NULL, default `[]`, migration 0008) and never changes. Metrics read it. |
 | `current_flags(flags, content_markdown, base_text, keywords)` | What the user sees. A stored structural flag (employer, title, dates, skill) stays only while its value is in the text. Number and keyword flags are calculated again from the Markdown. A structural fact the user adds is not re-checked. |
 
+- Both functions take a `Support`: the story text each generated bullet cites (matched by job heading and bullet text), the summary as generated (which takes nothing from stories) and all stories given (accepted for skills). A line the user changed or added is checked against every story the draft used. Without stories it is empty.
 - Flags are ordered by field (employer, title, dates, number, skill, keyword), so both functions agree on an untouched draft.
 - Dates compare years as whole tokens and months by their first three letters, read as month words only (`Marketing` is not March). `Present` and `Current` are ignored. Numeric months such as `01/2021` are not compared.
 - A number token starts at a digit and takes the letters, digits and `,` `.` `%` glued to it, so `$1.2B` and `10k` are one token each. A token must be in the base's set of tokens, so `5` does not pass because `2025` exists.
@@ -308,6 +312,10 @@ Plain code, no AI. `services/guardrail.py` has two pure functions and a `Flag(fi
 - Applications past Saved (except those withdrawn from Saved) have a submitted resume: a tailored one that passes `unsubmittable_reason()`, or a snapshot of the base resume with its own row.
 - The same `now` gives identical rows. A real run uses the current time, so the relative layout is the same but the dates move.
 - `--reset` empties every table, including real data, with no confirmation.
+
+## Stories eval
+
+`make eval-stories` (`evals/run_stories.py`, by hand) searches the sample stories with the app's `StorySearch` and tailors the seed resume three times for each posting in `evals/jds/` and `evals/unrelated/`. `evals/story_check.py` (pure) fails a run with an unsupported number, employer, title or date, a forbidden skill, a story under another job, or a miss against `evals/story_expect.json`. It reports keyword coverage beside one v5 draft per posting and opens no database session.
 
 ## Prompt eval
 

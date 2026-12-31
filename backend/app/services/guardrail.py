@@ -10,10 +10,11 @@ raw substrings: `Go` does not match `Google`, and `5` does not match `2025`.
 """
 
 import re
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 from app.ai.schemas import TailoredResume
-from app.services.rendering import find_headings
+from app.services.rendering import find_headings, job_heading
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,42 @@ def found(normalized_text: str, value: str) -> bool:
     return bool(phrase) and bool(re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized_text))
 
 
+def line_key(heading: str, line: str) -> tuple[str, str]:
+    """A bullet and the job heading above it, as they are compared."""
+    return normalize(heading), normalize(line)
+
+
+@dataclass(frozen=True)
+class Support:
+    """What the storybank stories add to the base resume, for one draft. Empty without stories.
+
+    A generated bullet takes numbers and keywords from the stories it cites, the summary from
+    none, the skills from any story given to the model, and a line the user changed or added
+    from every story the draft used.
+    """
+
+    bullets: dict[tuple[str, str], str] = field(default_factory=dict)  # key -> cited text
+    summary: frozenset[str] = frozenset()  # the summary's lines as generated, normalized
+    given: str = ""
+
+    @classmethod
+    def of(cls, *, bullets: Sequence[tuple[str, str, str]], summary: str, given: str) -> "Support":
+        """`bullets` are (job heading, bullet, text of the stories it cites)."""
+        cited: dict[tuple[str, str], str] = {}
+        for heading, line, text in bullets:
+            key = line_key(heading, line)
+            cited[key] = "\n".join(filter(None, [cited.get(key), text]))
+        lines = frozenset(normalize(line) for line in summary.split("\n"))
+        return cls(cited, lines, given)
+
+    @property
+    def used(self) -> str:
+        return "\n".join(self.bullets.values())
+
+
+NO_SUPPORT = Support()
+
+
 def _flag(field: str, value: str, detail: str = "") -> Flag:
     return Flag(field=field, value=value, message=f'{LABELS[field]} "{value}"{detail}')
 
@@ -101,12 +138,13 @@ def _dates_facts(text: str) -> tuple[set[str], set[str]]:
     return years, months
 
 
-def _number_flags(lines: list[str], base_text: str) -> list[Flag]:
-    """A flag for each distinct number in the lines that the base resume does not have, with the
-    start of its first line as context."""
-    known = {key for _, key in numbers(base_text)}
+def _number_flags(lines: list[tuple[str, str]], base_text: str) -> list[Flag]:
+    """A flag for each distinct number that neither the base resume nor its line's stories
+    have, with the start of its first line as context. `lines` are (line, story text)."""
+    in_base = {key for _, key in numbers(base_text)}
     flags: dict[str, Flag] = {}
-    for line in lines:
+    for line, stories in lines:
+        known = in_base | {key for _, key in numbers(stories)}
         for match in _NUMBER.finditer(line):
             token = match[0].rstrip(".,")
             if token.casefold() in known or token.casefold() in flags:
@@ -119,33 +157,45 @@ def _number_flags(lines: list[str], base_text: str) -> list[Flag]:
     return list(flags.values())
 
 
-def _keyword_flags(keywords: list[str], draft_lines: list[str], base_normalized: str) -> list[Flag]:
-    """A flag for each keyword that the draft uses and the base resume does not have."""
-    draft = normalize("\n".join(draft_lines))
+def _keyword_flags(
+    keywords: list[str], lines: list[tuple[str, str]], base_normalized: str
+) -> list[Flag]:
+    """A flag for each keyword that the draft uses and the base resume does not have, unless
+    every line that holds it takes it from its stories. `lines` are (line, story text)."""
+    draft = normalize("\n".join(line for line, _ in lines))
+    normalized = [(normalize(line), normalize(stories)) for line, stories in lines]
     flags: dict[str, Flag] = {}
     for keyword in keywords:
         key = normalize(keyword)
-        if key and key not in flags and found(draft, key) and not found(base_normalized, key):
-            flags[key] = _flag("keyword", keyword)
+        if not key or key in flags or not found(draft, key) or found(base_normalized, key):
+            continue
+        holding = [stories for line, stories in normalized if found(line, key)]
+        if holding and all(found(stories, key) for stories in holding):
+            continue
+        flags[key] = _flag("keyword", keyword)
     return list(flags.values())
 
 
-def check(tailored: TailoredResume, base_text: str, keywords: list[str]) -> list[Flag]:
+def check(
+    tailored: TailoredResume, base_text: str, keywords: list[str], support: Support = NO_SUPPORT
+) -> list[Flag]:
     """Flag every fact in the structured draft that the base resume does not support.
 
     Employers, titles and skills must be found in the base resume. Dates are flagged when a year
     or a month in them is not in it ("Present" and "Current" are ignored). A number in the
     summary or a bullet must be a number in the base resume. An approved analysis keyword that
-    the draft uses (summary, bullets or skills) must be in the base resume too.
+    the draft uses (summary, bullets or skills) must be in the base resume too. `support` is
+    what the stories add: see `Support`.
     """
     base = normalize(base_text)
+    given = normalize(support.given)
     base_years, base_months = _dates_facts(base_text)
     flags: list[Flag] = []
     seen: set[tuple[str, str]] = set()
 
-    def add_structural(field: str, value: str) -> None:
+    def add_structural(field: str, value: str, stories: str = "") -> None:
         key = (field, normalize(value))
-        if key[1] and key not in seen and not found(base, value):
+        if key[1] and key not in seen and not found(base, value) and not found(stories, value):
             seen.add(key)
             flags.append(_flag(field, value))
 
@@ -158,16 +208,37 @@ def check(tailored: TailoredResume, base_text: str, keywords: list[str]) -> list
             seen.add(key)
             flags.append(_flag("dates", job.dates))
     for skill in tailored.skills:
-        add_structural("skill", skill)
+        add_structural("skill", skill, given)
 
-    prose = [tailored.summary.strip(), *(b for job in tailored.experiences for b in job.bullets)]
+    prose = [(tailored.summary.strip(), "")]
+    for job in tailored.experiences:
+        heading = job_heading(job)
+        prose.extend((b, support.bullets.get(line_key(heading, b), "")) for b in job.bullets)
     flags.extend(_number_flags(prose, base_text))
-    flags.extend(_keyword_flags(keywords, [*prose, ", ".join(tailored.skills)], base))
+    skills = (", ".join(tailored.skills), support.given)
+    flags.extend(_keyword_flags(keywords, [*prose, skills], base))
     return _ordered(flags)
 
 
-def _markdown_lines(markdown: str) -> tuple[list[str], list[str]]:
-    """(lines to check for numbers, lines to check for keywords) in the draft's Markdown.
+def bullet_lines(markdown: str) -> set[tuple[str, str]]:
+    """The key of every bullet in the Markdown, under the heading above it."""
+    lines = markdown.split("\n")
+    headings = {index for index, _, _ in find_headings(lines)}
+    heading = ""
+    keys = set()
+    for index, line in enumerate(lines):
+        if index in headings:
+            heading = line.lstrip("#").strip()
+        elif bullet := _BULLET.match(line):
+            keys.add(line_key(heading, line[bullet.end() :]))
+    return keys
+
+
+def _markdown_lines(
+    markdown: str, support: Support
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """(lines to check for numbers, lines to check for keywords) in the draft's Markdown, each
+    with the story text that supports it.
 
     Numbers are checked in the summary and in bullets. Keywords are checked in those and in the
     skills. Headings are never checked: a job's dates and title are structural fields. Other
@@ -175,26 +246,39 @@ def _markdown_lines(markdown: str) -> tuple[list[str], list[str]]:
     """
     lines = markdown.split("\n")
     names = {index: name for index, _, name in find_headings(lines)}
-    section = ""
-    numbers: list[str] = []
-    keywords: list[str] = []
+    section = heading = ""
+    numbers: list[tuple[str, str]] = []
+    keywords: list[tuple[str, str]] = []
     for index, line in enumerate(lines):
         if index in names:
             section = names[index]
+            heading = line.lstrip("#").strip()
             continue
         if not line.strip():
             continue
         bullet = _BULLET.match(line)
         text = line[bullet.end() :] if bullet else line.strip()
+        if section == "skills":
+            stories = support.given
+        elif bullet:
+            stories = support.bullets.get(line_key(heading, text), support.used)
+        elif section == "summary" and normalize(text) not in support.summary:
+            stories = support.used
+        else:
+            stories = ""
         if bullet or section == "summary":
-            numbers.append(text)
+            numbers.append((text, stories))
         if bullet or section in ("summary", "skills"):
-            keywords.append(text)
+            keywords.append((text, stories))
     return numbers, keywords
 
 
 def current_flags(
-    flags: list[Flag], content_markdown: str, base_text: str, keywords: list[str]
+    flags: list[Flag],
+    content_markdown: str,
+    base_text: str,
+    keywords: list[str],
+    support: Support = NO_SUPPORT,
 ) -> list[Flag]:
     """The flags to show beside the draft as it is now.
 
@@ -203,7 +287,7 @@ def current_flags(
     keyword the user adds is flagged too. A structural fact the user adds is not re-checked.
     """
     text = normalize(content_markdown)
-    number_lines, draft = _markdown_lines(content_markdown)
+    number_lines, draft = _markdown_lines(content_markdown, support)
     kept = [flag for flag in flags if flag.field in STRUCTURAL and found(text, flag.value)]
     fresh = _number_flags(number_lines, base_text) + _keyword_flags(
         keywords, draft, normalize(base_text)

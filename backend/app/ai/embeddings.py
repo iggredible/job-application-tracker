@@ -53,7 +53,9 @@ class VoyageEmbeddingClient:
         self.sink = sink
 
     @classmethod
-    def from_settings(cls, settings: Settings, sink: LogSink) -> "VoyageEmbeddingClient":
+    def from_settings(
+        cls, settings: Settings, sink: LogSink, *, timeout: float = TIMEOUT_SECONDS
+    ) -> "VoyageEmbeddingClient":
         """The key and model come from the environment (VOYAGE_API_KEY, EMBEDDING_MODEL)."""
         api_key = settings.voyage_api_key.get_secret_value()
         if not api_key:
@@ -61,7 +63,7 @@ class VoyageEmbeddingClient:
         if not settings.embedding_model:
             raise AIConfigurationError("EMBEDDING_MODEL is not set")
         # No retries: one request is one log row.
-        sdk = voyageai.Client(api_key=api_key, max_retries=0, timeout=TIMEOUT_SECONDS)
+        sdk = voyageai.Client(api_key=api_key, max_retries=0, timeout=timeout)
         return cls(sdk, model=settings.embedding_model, sink=sink)
 
     def embed(self, texts: list[str], *, input_type: InputType) -> EmbeddingResult:

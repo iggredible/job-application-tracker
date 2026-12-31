@@ -9,11 +9,12 @@ from app.repositories.posting_analyses import PostingAnalysisRepository
 from app.repositories.resumes import ResumeRepository
 from app.services.analysis import analysis_for_tailoring
 from app.services.applications import ApplicationNotFound
-from app.services.generation import tailor
-from app.services.guardrail import check
+from app.services.generation import tailor, tailor_with_stories
+from app.services.guardrail import NO_SUPPORT, check
 from app.services.rendering import render_tailored_markdown
 from app.services.resume_review import TailoredDraft, present
 from app.services.retrieval import ExampleRetriever
+from app.services.story_sources import StorySearch, clean, support_of, to_plain
 from app.services.transitions import GuardContext, run_guards
 
 
@@ -37,6 +38,7 @@ class TailoredResumeService:
         applications: ApplicationRepository,
         locks: GenerationLockRepository,
         retriever: ExampleRetriever,
+        stories: StorySearch,
         clock: Clock = utc_now,
     ) -> None:
         self._resumes = resumes
@@ -44,6 +46,7 @@ class TailoredResumeService:
         self._applications = applications
         self._locks = locks
         self._retriever = retriever
+        self._stories = stories
         self._clock = clock
 
     def run(self, application_id: int, ai: AIClient) -> TailoredDraft:
@@ -58,6 +61,10 @@ class TailoredResumeService:
         Past approved resumes with similar postings go in as examples. The search is a read in
         this transaction and makes no AI call; with no match the call has no examples, and an
         error in the search fails the request before any call is made.
+
+        The storybank search comes next and never fails the request. With a usable story the
+        call is prompt v6, without one it is v5 as before; either way the stories given, or the
+        reason for none, are saved on the draft.
         """
         application = self._applications.get(application_id)
         if application is None:
@@ -79,22 +86,32 @@ class TailoredResumeService:
             examples = self._retriever.find(
                 analysis.keywords, exclude_application_id=application_id
             )
-            result = tailor(
-                ai,
-                base_resume=base.content_markdown,
-                posting_text=application.posting_text,
-                keywords=analysis.keywords,
-                application_id=application_id,
-                examples=examples,
-            )
-            markdown = render_tailored_markdown(base.content_markdown, result.output)
-            flags = check(result.output, base.content_markdown, analysis.keywords)
+            sources = self._stories.find(application.posting_text, base.content_markdown)
+            inputs = {
+                "base_resume": base.content_markdown,
+                "posting_text": application.posting_text,
+                "keywords": analysis.keywords,
+                "application_id": application_id,
+                "examples": examples,
+            }
+            if sources.stories:
+                result = tailor_with_stories(ai, stories=sources.stories, **inputs)
+                output = clean(result.output, sources.stories)
+                tailored = to_plain(output)
+                support = support_of(output, sources.stories)
+            else:
+                result = tailor(ai, **inputs)
+                output = tailored = result.output
+                support = NO_SUPPORT
+            markdown = render_tailored_markdown(base.content_markdown, tailored)
+            flags = check(tailored, base.content_markdown, analysis.keywords, support)
             now = self._clock()
             resume = self._resumes.add_draft(
                 Resume(
                     application_id=application_id,
                     ai_call_id=result.ai_call_id,
-                    content_json=result.output.model_dump(mode="json"),
+                    content_json=output.model_dump(mode="json"),
+                    story_sources=sources.to_json(),
                     draft_markdown=markdown,
                     content_markdown=markdown,
                     guardrail_flags=[asdict(flag) for flag in flags],

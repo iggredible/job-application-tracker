@@ -50,6 +50,26 @@ class TailoredResume(BaseModel):
     skills: list[str]
 
 
+class TailoredBullet(BaseModel):
+    text: str
+    story_ids: list[str]
+
+
+class StoryExperience(BaseModel):
+    employer: str
+    title: str
+    dates: str
+    bullets: list[TailoredBullet]
+
+
+class TailoredResumeWithStories(BaseModel):
+    """What `tailor_resume` v6 returns: each bullet names the stories it used."""
+
+    summary: str
+    experiences: list[StoryExperience]
+    skills: list[str]
+
+
 class StoryBullet(BaseModel):
     job_id: str
     text: str

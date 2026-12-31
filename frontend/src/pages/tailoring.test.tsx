@@ -354,3 +354,38 @@ describe('past examples used', () => {
     expect(section.queryByText(/1 past example used/)).toBeNull()
   })
 })
+
+describe('stories', () => {
+  const story = {
+    id: 3,
+    title: 'Cutting API latency',
+    employer: 'Coldline Logistics',
+    text: 'I put Redis in front of the database.',
+  }
+
+  it('lists the bullets that used a story and shows the story on click', async () => {
+    tailoringApi(approved(), [
+      sampleDraft({ story_bullets: [{ bullet: 'Cut latency with Redis', stories: [story] }] }),
+    ])
+    renderAt('/applications/1')
+
+    const section = await openSection()
+    expect(await section.findByText('From your stories')).toBeTruthy()
+    expect(section.getByText('Cut latency with Redis')).toBeTruthy()
+    fireEvent.click(section.getByRole('button', { name: 'Cutting API latency' }))
+
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('I put Redis in front of the database.')).toBeTruthy()
+  })
+
+  it('says why stories were not used', async () => {
+    tailoringApi(approved(), [
+      sampleDraft({ stories_note: 'Your stories were not used: none are saved.' }),
+    ])
+    renderAt('/applications/1')
+
+    const section = await openSection()
+    expect(await section.findByText('Your stories were not used: none are saved.')).toBeTruthy()
+    expect(section.queryByText('From your stories')).toBeNull()
+  })
+})

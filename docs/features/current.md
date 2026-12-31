@@ -4,22 +4,15 @@
 
 <!-- Not started | Planned | In progress | Completed -->
 
-In progress: 20 Resume PDF (`docs/features/20-resume-pdf-spec.md`). Built and tested on Linux, not yet tried on macOS. 19 Paste Intake is merged; its evals against the real model are still listed under Notes.
+Not started
 
 ## Goals
 
 <!-- What the spec requires, as bullets. -->
 
-- Download a draft or approved tailored resume as a PDF, in the look of the user's own script.
-- Show the page count beside the button.
-
 ## Decisions
 
 <!-- Choices made while planning or building, with the reason. -->
-
-- A draft can be downloaded, because an approved resume cannot be edited and its length has to be checked before. Its file name ends in `_DRAFT`.
-- HTML in the resume is printed as text and the page loads nothing. A script tag in a resume made Chrome hang.
-- The title and file name come from the resume's first heading, not a fixed name.
 
 ## Notes
 
@@ -28,6 +21,9 @@ In progress: 20 Resume PDF (`docs/features/20-resume-pdf-spec.md`). Built and te
 - To do by hand: download one PDF on macOS and compare it with the script's own output.
 - Still to do from feature 19, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
 - Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
+- Feature 21, not yet run against a real model as of 2026-12-31: `make eval-stories` (all 12 runs must pass), the comparison on 3 real applications and the 45 second paste-to-draft timing. Migration `0015` must be applied to the dev database.
+- Feature 21, open review findings: editing a job's title or dates drops its bullets from "From your stories"; the eval script's end-to-end test is loose; `CLAUDE.md`, `project-overview.md` and `AI_WORKFLOW.md` still have "only" wording about stories.
+- Feature 21 browser check (2026-12-31, fake AI, scratch database): the spec's five cases behaved, with no console errors.
 
 ## Tailoring prompt v3 (2026-12-29)
 
@@ -75,3 +71,6 @@ A fix outside the feature specs, on `fix/tailor-keep-keyword-wording`. The eval'
 - 18.1 pgvector Setup (2026-12-04): pgvector and voyageai dependencies, migration 0011 enabling the `vector` extension, the `pgvector/pgvector:pg16` CI image, Voyage settings, a `make setup` check for the extension, and tests for the extension and for `voyageai` imports only in `app/ai/`.
 - Storybank bullets (2026-12-23): `make bullets`, `make approve` and `make reject` write and decide resume bullets from the base resume and retrieved stories, and `make eval-facts` checks that each bullet traces to its sources (3 of 3 passed).
 - 19 Paste Intake (2026-12-29): `POST /applications/intake` turns a pasted job page into an application with a draft analysis, tailoring then starts by itself, and one approval covers the resume and the analysis behind it.
+- 20 Resume PDF (2026-12-29): `GET /resumes/{id}/pdf` prints a draft or approved tailored resume with the user's stylesheet and headless Chrome, and a Download PDF button shows the page count.
+- 18.2 to 18.10 (2026-12-07): not built. The storybank slice replaced them, so they do not block later features.
+- 21 Stories in the First Draft (2026-12-31): tailoring adds up to 5 close storybank stories to the base resume (`tailor_resume` v6), checks the draft against the stories each bullet cites, saves them on the resume and lists the bullets they shaped.

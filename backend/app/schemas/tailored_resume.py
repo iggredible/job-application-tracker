@@ -15,6 +15,20 @@ class GuardrailFlag(BaseModel):
     message: str
 
 
+class UsedStory(BaseModel):
+    """A story as it was given to the model, not as it is stored now."""
+
+    id: int
+    title: str
+    employer: str
+    text: str
+
+
+class StoryBulletRead(BaseModel):
+    bullet: str
+    stories: list[UsedStory]
+
+
 class TailoredResumeRead(BaseModel):
     """What the Tailored resume section displays. Making a draft has no request body: everything
     the call needs is read from the application, its approved analysis and the base resume."""
@@ -35,6 +49,10 @@ class TailoredResumeRead(BaseModel):
     # shows it (one per application).
     outcome: Outcome
     displayed: bool
+    # The bullets still as generated that used a story, calculated on request.
+    story_bullets: list[StoryBulletRead]
+    # Why no story was used, or null.
+    stories_note: str | None
 
 
 class TailoredResumeEditRead(TailoredResumeRead):

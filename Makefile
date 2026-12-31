@@ -1,7 +1,7 @@
 DEV_DB := job_tracker
 TEST_DB := job_tracker_test
 
-.PHONY: setup dev test lint seed eval eval-facts eval-intake stories match bullets approve reject
+.PHONY: setup dev test lint seed eval eval-facts eval-intake eval-stories stories match bullets approve reject
 
 # Create the dev and test databases, run migrations, install dependencies.
 setup:
@@ -68,6 +68,12 @@ eval-intake:
 # needs the Anthropic and Voyage settings in .env. Writes evals/results/. Never runs in CI.
 eval-facts:
 	cd backend && uv run python -m evals.run_fact_check
+
+# Check that drafts written with the sample stories state nothing their sources do not, three runs
+# for each posting. Costs money; needs the Anthropic and Voyage settings in .env. Writes
+# evals/results/. Never runs in CI.
+eval-stories:
+	cd backend && uv run python -m evals.run_stories
 
 test:
 	cd backend && uv run pytest

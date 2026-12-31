@@ -6,6 +6,7 @@ these directly with an in-memory log sink.
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from app.ai.prompts import (
     PromptModule,
@@ -14,6 +15,7 @@ from app.ai.prompts import (
     story_bullets,
     story_disagreements,
     tailor_resume_v5,
+    tailor_resume_v6,
 )
 from app.ai.schemas import (
     Disagreements,
@@ -22,12 +24,28 @@ from app.ai.schemas import (
     Requirement,
     StoryBullets,
     TailoredResume,
+    TailoredResumeWithStories,
 )
 from app.ai.types import AIClient, AIResult
 from app.models import AIFeature, Story
 from app.services.retrieval import RetrievedExample, format_examples
 
 MAX_KEYWORDS = 25
+STORY_ID_PREFIX = "STORY-"
+
+
+@dataclass(frozen=True)
+class GivenStory:
+    """A story as it was given to the tailoring model."""
+
+    id: int
+    title: str
+    employer: str
+    text: str
+
+    @property
+    def label(self) -> str:
+        return f"{STORY_ID_PREFIX}{self.id}"
 
 
 def analyze(
@@ -96,6 +114,35 @@ def tailor(
             base_resume, posting_text, keywords, examples=format_examples(examples)
         ),
         output_model=TailoredResume,
+        application_id=application_id,
+        retrieved_example_ids=[example.resume_id for example in examples],
+    )
+
+
+def tailor_with_stories(
+    client: AIClient,
+    *,
+    base_resume: str,
+    posting_text: str,
+    keywords: list[str],
+    stories: Sequence[GivenStory],
+    application_id: int | None,
+    examples: Sequence[RetrievedExample] = (),
+) -> AIResult[TailoredResumeWithStories]:
+    """`tailor()` with the storybank stories: prompt v6, whose bullets name the stories they
+    used. One call, logged by the client. The output is as the model gave it: the caller drops
+    ids it was not given."""
+    return client.generate(
+        feature=AIFeature.TAILOR_RESUME,
+        prompt=tailor_resume_v6.render(
+            base_resume,
+            posting_text,
+            keywords,
+            # The first entry is the notice for prompts without stories; v6 has its own.
+            format_examples(examples)[1:],
+            [f"[{s.label}] {s.title}\nEmployer: {s.employer}\n{s.text}" for s in stories],
+        ),
+        output_model=TailoredResumeWithStories,
         application_id=application_id,
         retrieved_example_ids=[example.resume_id for example in examples],
     )
