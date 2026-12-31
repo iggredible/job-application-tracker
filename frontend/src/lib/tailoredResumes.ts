@@ -8,6 +8,20 @@ export interface GuardrailFlag {
   message: string
 }
 
+/** A story as it was given to the model, not as it is stored now. */
+export interface UsedStory {
+  id: number
+  title: string
+  employer: string
+  text: string
+}
+
+/** A bullet still as generated that used a story. */
+export interface StoryBullet {
+  bullet: string
+  stories: UsedStory[]
+}
+
 /** One tailored resume, as GET /applications/{id}/tailored-resumes returns it (newest first). */
 export interface TailoredResume {
   id: number
@@ -25,6 +39,9 @@ export interface TailoredResume {
   outcome: ResumeOutcome
   /** The API marks one resume per application as the one the section shows. */
   displayed: boolean
+  story_bullets: StoryBullet[]
+  /** Why no story was used, as a sentence to show, or null. */
+  stories_note: string | null
 }
 
 export type ResumeOutcome =

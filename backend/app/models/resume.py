@@ -34,6 +34,9 @@ class Resume(Base):
     application_id: Mapped[int | None] = mapped_column(ForeignKey("applications.id"))
     ai_call_id: Mapped[int | None] = mapped_column(ForeignKey("ai_calls.id"))
     content_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # the model's output
+    # The stories given to the model, or why there were none. Written once, at creation. Null
+    # for drafts from before stories.
+    story_sources: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # As generated. A database trigger rejects any change to it.
     draft_markdown: Mapped[str | None] = mapped_column(Text)
     content_markdown: Mapped[str] = mapped_column(Text)

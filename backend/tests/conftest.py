@@ -20,7 +20,7 @@ from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.sinks import DatabaseLogSink
-from app.api.ai import get_ai_client, get_embedding_client
+from app.api.ai import get_ai_client, get_embedding_client, get_story_embedder
 from app.api.applications import get_clock
 from app.core.config import get_settings
 from app.core.db import get_session, register_vector_type
@@ -128,6 +128,8 @@ def client(db_session: Session, clock: FakeClock) -> Iterator[TestClient]:
     # append-only ai_calls, where a stray row cannot be deleted.
     app.dependency_overrides[get_ai_client] = _real_ai_client_is_not_allowed
     app.dependency_overrides[get_embedding_client] = _real_ai_client_is_not_allowed
+    # None is "not configured": the draft is written without stories.
+    app.dependency_overrides[get_story_embedder] = lambda: None
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

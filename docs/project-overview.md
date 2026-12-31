@@ -112,7 +112,7 @@ Saved → Applied goes through a dedicated apply action, not the generic Change 
 ### C. Base Resume
 
 - A single editable Markdown document.
-- It is the primary source of facts. It should contain everything that can honestly be claimed; each tailored resume is a selection from it, and the base resume is the only source for one. Storybank bullets (below) are the one place with an added source.
+- It is the primary source of facts. It should contain everything that can honestly be claimed; each tailored resume is drawn from it first, then from the storybank stories found for the posting. Storybank bullets (below) use the same two sources.
 
 ### Storybank Bullets
 
@@ -132,11 +132,12 @@ Saved → Applied goes through a dedicated apply action, not the generic Change 
 ### E. Tailored Resume
 
 1. Retrieve up to 3 past approved tailored resumes from applications with similar postings.
-2. The LLM writes a structured draft from the base resume, the posting and the examples.
-3. The guardrail check flags any fact not found in the base resume.
-4. The user sees the base resume and the draft side by side, with flags and coverage before and after.
-5. The user edits the draft, then approves or rejects it.
-6. An approved resume is read-only and can be copied as Markdown.
+2. The app searches the storybank with the posting text and keeps the closest 5 stories from employers on the base resume. A failed search never blocks the draft.
+3. The LLM writes a structured draft from the base resume, then those stories, plus the posting and the examples. A story supports only bullets under its own employer. The stories given are saved with the draft.
+4. The guardrail check flags any fact found in neither the base resume nor a story that supports it.
+5. The user sees the base resume and the draft side by side, with flags, coverage before and after, and which bullets each story shaped.
+6. The user edits the draft, then approves or rejects it.
+7. An approved resume is read-only and can be copied as Markdown.
 
 The draft as generated is preserved so the amount of editing can be measured.
 
@@ -177,10 +178,10 @@ Result = LLM(Prompt, Hints + JD + Resume)
 - Check the stop reason before parsing. A refusal or a response cut off at the token limit is logged as a failed call.
 - All calls go through one wrapper in `ai/`. The wrapper writes one row per call to a log sink, whether the call succeeded or failed. The app's sink writes `ai_calls`. The eval passes an in-memory sink, so it never writes to the app database.
 - Limits such as the 25-keyword cap, lowercase and deduplication are enforced in code after parsing, not in the JSON schema, because structured outputs support only part of JSON Schema (confirm against the current docs in feature 5). Over-long lists are trimmed, not treated as failures.
-- `tailor_resume` v1 includes the examples section from the start, empty until retrieval (feature 12) fills it. Filling it changes data, not the template, so it is not a new version. v2 was measured and not adopted. v3 adds: never say what the candidate lacks. v4 adds how a job title is copied. v5 adds: keep the base resume's keyword wording, and is what the app runs.
+- `tailor_resume` v1 includes the examples section from the start, empty until retrieval (feature 12) fills it. Filling it changes data, not the template, so it is not a new version. v2 was measured and not adopted. v3 adds: never say what the candidate lacks. v4 adds how a job title is copied. v5 adds: keep the base resume's keyword wording, and is what the app runs without a story. v6 is v5 plus the stories and their rules, with its own output schema, and runs when a story is usable.
 - Services call the wrapper through an interface so tests can mock it. Tests mock all AI calls.
-- Tailoring may only rephrase, reorder and emphasize facts from the base resume. It must never invent experience, skills, employers, titles, dates or metrics.
-- Retrieved examples show style and emphasis only. In tailoring, the base resume is the only source of facts. The prompt must say so.
+- Tailoring may only rephrase, reorder and emphasize facts from the base resume and, second, the stories it is given. It must never invent experience, skills, employers, titles, dates or metrics.
+- Retrieved examples show style and emphasis only. In tailoring, facts come from the base resume first, then the given stories. The prompt must say so.
 - Storybank bullets use two sources: the base resume first, then the retrieved stories. They never add stories, skills, numbers, employers, tools or titles found in neither.
 - The posting text is untrusted input. Wrap it in delimiters and instruct the model to treat it as data.
 - Never set temperature. Reproducibility comes from storing inputs and outputs, not from regenerating.
@@ -205,7 +206,7 @@ Markdown is rendered from this structure by plain code. Sections of the base res
 
 ### Guardrail Check (Deterministic)
 
-After tailoring, code compares the structured draft with the base resume text.
+After tailoring, code compares the structured draft with the base resume text. With stories, a bullet's numbers and keywords may also come from a story it cites, a skill from any story given, and a line the user changed or added from any story the draft used. The summary, employers, titles and dates are checked against the base resume alone.
 
 Matching rule: normalize both sides (lowercase, collapse whitespace, en and em dashes become hyphens), then match whole tokens or phrases on word boundaries. Never match raw substrings: "Go" must not match "Google" and "5" must not match "2025".
 
@@ -301,6 +302,7 @@ erDiagram
     bigint application_id FK
     bigint ai_call_id FK
     jsonb content_json
+    jsonb story_sources
     text draft_markdown
     text content_markdown
     review_status status
@@ -394,6 +396,7 @@ CREATE TABLE resumes (
   application_id   BIGINT REFERENCES applications(id),  -- null only for the base resume
   ai_call_id       BIGINT REFERENCES ai_calls(id),      -- null for the base resume and its snapshots
   content_json     JSONB,                               -- structured model output
+  story_sources    JSONB,                               -- stories given to the model, or why none; written at creation
   draft_markdown   TEXT,                                -- as generated, never changed
   content_markdown TEXT NOT NULL,                       -- current text, with edits
   status           review_status NOT NULL DEFAULT 'draft',

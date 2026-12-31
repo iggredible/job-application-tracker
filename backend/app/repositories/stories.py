@@ -1,6 +1,6 @@
 from collections.abc import Collection
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Story
@@ -25,6 +25,9 @@ class StoryRepository:
         query = select(Story).where(Story.id.in_(story_ids))
         return {story.id: story for story in self._session.scalars(query)}
 
+    def count(self) -> int:
+        return self._session.scalar(select(func.count()).select_from(Story)) or 0
+
     def list_all(self) -> list[Story]:
         return list(self._session.scalars(select(Story).order_by(Story.id)))
 
@@ -38,7 +41,9 @@ class StoryRepository:
             .order_by(distance, Story.id)
             .limit(limit)
         )
-        return [(story, value) for story, value in self._session.execute(query)]
+        # A savepoint, so a failed search leaves the caller's transaction usable.
+        with self._session.begin_nested():
+            return [(story, value) for story, value in self._session.execute(query)]
 
     def set_text(self, story: Story, text: str, content_hash: str) -> None:
         """Replace the story's text in place. The caller sets the new embedding and commits."""

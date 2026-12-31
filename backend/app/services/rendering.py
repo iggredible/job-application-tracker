@@ -8,7 +8,7 @@ unchanged. A section the base lacks is added after the header.
 import re
 from collections.abc import Callable
 
-from app.ai.schemas import TailoredResume
+from app.ai.schemas import Experience, TailoredResume
 
 _HEADING = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(```|~~~)")
@@ -22,12 +22,16 @@ def _summary(tailored: TailoredResume, level: int) -> list[str]:
     return [tailored.summary.strip()] if tailored.summary.strip() else []
 
 
+def job_heading(job: Experience) -> str:
+    return f"{job.title} — {job.employer} ({job.dates})"
+
+
 def _experience(tailored: TailoredResume, level: int) -> list[str]:
     lines: list[str] = []
     for job in tailored.experiences:
         if lines:
             lines.append("")
-        lines.append(f"{'#' * (level + 1)} {job.title} — {job.employer} ({job.dates})")
+        lines.append(f"{'#' * (level + 1)} {job_heading(job)}")
         lines.extend(f"- {bullet}" for bullet in job.bullets)
     return lines
 

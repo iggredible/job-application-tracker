@@ -7,6 +7,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAnalysis } from '@/hooks/useAnalysis'
@@ -21,7 +28,7 @@ import {
 } from '@/hooks/useTailoredResumes'
 import { formatDay, type StartTailoring } from '@/lib/applications'
 import type { ResumeCoverage } from '@/lib/coverage'
-import type { GuardrailFlag, TailoredResume } from '@/lib/tailoredResumes'
+import type { GuardrailFlag, StoryBullet, TailoredResume, UsedStory } from '@/lib/tailoredResumes'
 
 /** The Tailored resume section: locked until there is a posting analysis to use, then ready, then
  * showing the resume the API marks as displayed: a draft to review beside the base resume, or an
@@ -182,6 +189,10 @@ export function TailoredResumeSection({ applicationId }: { applicationId: number
               {latest.content_markdown}
             </pre>
           )}
+          {latest.stories_note && (
+            <p className="text-sm text-muted-foreground">{latest.stories_note}</p>
+          )}
+          {latest.story_bullets?.length > 0 && <FromStories bullets={latest.story_bullets} />}
           {coverage && <CoverageLine coverage={coverage} />}
         </CardContent>
       </Card>
@@ -321,6 +332,44 @@ function DraftReview({
           Approve
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** The bullets that used a story, as the API listed them. A title opens the story as the model
+ * was given it. */
+function FromStories({ bullets }: { bullets: StoryBullet[] }) {
+  const [open, setOpen] = useState<UsedStory | null>(null)
+  return (
+    <div>
+      <h3 className="text-sm font-medium">From your stories</h3>
+      <ul className="list-disc space-y-1 pl-5 text-sm">
+        {bullets.map(({ bullet, stories }, index) => (
+          <li key={index}>
+            <span>{bullet}</span>
+            {stories.map((story) => (
+              <Button
+                key={story.id}
+                variant="link"
+                size="sm"
+                className="h-auto px-1 py-0 whitespace-normal"
+                onClick={() => setOpen(story)}
+              >
+                {story.title}
+              </Button>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
+        <DialogContent className="max-h-[80vh] overflow-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{open?.title}</DialogTitle>
+            <DialogDescription>{open?.employer}</DialogDescription>
+          </DialogHeader>
+          <p className="text-sm whitespace-pre-wrap">{open?.text}</p>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
