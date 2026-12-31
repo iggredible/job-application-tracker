@@ -33,7 +33,10 @@ NOTES = {
 }
 
 # A story id the model wrote into the text, with the brackets around it.
-_LEAKED_ID = re.compile(rf"\s*[\[(]?\b{STORY_ID_PREFIX}\d+(?:\s*,\s*{STORY_ID_PREFIX}\d+)*\b[\])]?")
+_LEAKED_ID = re.compile(
+    rf"\s*[\[(]?\b{STORY_ID_PREFIX}\d+(?:\s*,\s*{STORY_ID_PREFIX}\d+)*\b[\])]?",
+    re.IGNORECASE,
+)
 _log = logging.getLogger(__name__)
 
 

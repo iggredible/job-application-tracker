@@ -22,7 +22,7 @@ Not started
 - Still to do from feature 19, with the Anthropic settings in `.env`: `make eval-intake`, then `make eval ARGS=--analysis=v2` compared with `make eval`.
 - Storybank bullets (`.claude/prds/one-day-rag-slice.html`): migration `0014` must be applied to the dev database, and `make bullets` had not been run against the real model as of 2026-12-23.
 - Feature 21, not yet run against a real model as of 2026-12-31: `make eval-stories` (all 12 runs must pass), the comparison on 3 real applications and the 45 second paste-to-draft timing. Migration `0015` must be applied to the dev database.
-- Feature 21, open review findings: a lowercase `story-1` written by the model reaches the Markdown and PDF; editing a job's title or dates drops its bullets from "From your stories"; the eval script's end-to-end test is loose; `CLAUDE.md`, `project-overview.md` and `AI_WORKFLOW.md` still have "only" wording about stories.
+- Feature 21, open review findings: editing a job's title or dates drops its bullets from "From your stories"; the eval script's end-to-end test is loose; `CLAUDE.md`, `project-overview.md` and `AI_WORKFLOW.md` still have "only" wording about stories.
 - Feature 21 browser check (2026-12-31, fake AI, scratch database): the spec's five cases behaved, with no console errors.
 
 ## Tailoring prompt v3 (2026-12-29)

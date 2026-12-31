@@ -25,7 +25,7 @@ from app.models import Story
 from app.services.generation import GivenStory
 from app.services.guardrail import Flag, Support, check, current_flags
 from app.services.rendering import job_heading, render_tailored_markdown
-from app.services.story_sources import support_of, to_plain
+from app.services.story_sources import clean, support_of, to_plain
 from tests.fakes import FakeAIClient, FakeEmbeddingClient, fake_vector
 from tests.test_tailored_resumes_api import (
     APPLICATION,
@@ -382,6 +382,13 @@ def test_a_failed_draft_call_saves_nothing(
 
     assert response.status_code == 502
     assert count(test_engine, "resumes", "application_id IS NOT NULL") == 0
+
+
+@pytest.mark.parametrize("leak", ["(story-1)", "[Story-1]", "STORY-1, story-2"])
+def test_an_id_in_any_letter_case_is_stripped(leak: str) -> None:
+    written = output(coldline=[bullet(f"Led a team of 5 {leak}")])
+
+    assert clean(written, []).experiences[0].bullets[0].text == "Led a team of 5"
 
 
 # --- the guardrail --------------------------------------------------------------------------------
